@@ -4,13 +4,14 @@ import { ToDosDetailControllerContext } from './toDosDetailController';
 import ToDosDetailStyles from './toDosDetailStyles';
 import SysForm from '../../../../ui/components/sysForm/sysForm';
 import SysTextField from '../../../../ui/components/sysFormFields/sysTextField/sysTextField';
+import SysSwitch from '/imports/ui/components/sysFormFields/sysSwitch/sysSwitch';
 import { SysSelectField } from '../../../../ui/components/sysFormFields/sysSelectField/sysSelectField';
 import { ISysFormRef } from '../../../../ui/components/sysForm/typings';
 import SysIcon from '../../../../ui/components/sysIcon/sysIcon';
 import { toDosSch, IToDos } from '../../api/toDosSch';
 
-const { title, description, priority, status } = toDosSch;
-const toDosFormSch = { title, description, priority, status };
+const { title, description, priority, status, isPersonal } = toDosSch;
+const toDosFormSch = { title, description, priority, status, isPersonal };
 
 const ToDosDetailView = () => {
     const controller = useContext(ToDosDetailControllerContext);
@@ -40,7 +41,7 @@ const ToDosDetailView = () => {
     }
 
     const initialDoc = controller.isCreate
-        ? { priority: "baixa", status: "nao_concluida" }
+        ? { priority: "baixa", status: "Não concluída", isPersonal: false }
         : (controller.toDo ?? {});
 
     return (
@@ -77,6 +78,12 @@ const ToDosDetailView = () => {
                             name="status"
                         />
                     )}
+
+                    <SysSwitch
+                        name="isPersonal"
+                        label='Tarefa Pessoal (Visível apenas para você)'
+                    >
+                    </SysSwitch>
                 </SysForm>
             </FormContainer>
 

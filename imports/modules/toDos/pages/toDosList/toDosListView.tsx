@@ -25,7 +25,7 @@ import ToDosListStyles from './toDosListStyles';
 import { IToDos, ToDoStatus } from '../../api/toDosSch';
 import ToDosDetailDrawer from '../toDosDetail/toDosDetailDrawer';
 
-// ─── Helpers de apresentação ────────────────────────────────────────────────
+//  Helpers de apresentação 
 
 interface IStatusIconConfig {
     name: MaterialSymbolsIconsNames;
@@ -47,7 +47,7 @@ const getStatusIcon = (status?: ToDoStatus, completed?: boolean): IStatusIconCon
 const isCompleted = (doc: IToDos) =>
     doc.status === 'concluida' || (!doc.status && doc.completed);
 
-// ─── Menu mobile (3 pontos) ──────────────────────────────────────────────────
+// Menu mobile (3 pontos) 
 
 interface IMobileMenuProps {
     onEdit: () => void;
@@ -88,7 +88,7 @@ const MobileMenu: React.FC<IMobileMenuProps> = ({ onEdit, onDelete }) => {
     );
 };
 
-// ─── Grupo colapsável ────────────────────────────────────────────────────────
+//  Grupo colapsável 
 
 interface IGroupSectionProps {
     title: string;
@@ -122,7 +122,7 @@ const GroupSection: React.FC<IGroupSectionProps> = ({
     );
 };
 
-// ─── View principal ───────────────────────────────────────────────────────────
+//  View principal 
 
 const ToDosListView = () => {
     const controller = useContext(ToDosListControllerContext);
@@ -158,14 +158,17 @@ const ToDosListView = () => {
         setDrawerOpen(false);
     };
 
-    const pending = controller.toDosList.filter((t) => !isCompleted(t));
-    const done    = controller.toDosList.filter((t) =>  isCompleted(t));
+    const { currentUserId } = controller;
+    const myTasks = controller.toDosList.filter((t) => t.createdby === currentUserId);
+    const pending = myTasks.filter((t) => !isCompleted(t));
+    const done = myTasks.filter((t) =>  isCompleted(t));
     const totalPages = Math.ceil(controller.totalCount / controller.pageSize);
 
     const renderItem = (todo: IToDos) => {
         const iconConfig = getStatusIcon(todo.status, todo.completed);
         const done = isCompleted(todo);
         const TitleComp = done ? TaskTitleDone : TaskTitle;
+        const isOwner = todo.createdby === controller.currentUserId;
 
         const handleEdit = () => navigate('/toDos/edit/' + todo._id);
         const handleDelete = () => DeleteDialog({
@@ -186,6 +189,7 @@ const ToDosListView = () => {
                         color="success"
                         size="small"
                         sx={{ ml: 0.5, flexShrink: 0 }}
+                        disabled={!isOwner}
                     />
                 </Tooltip>
 
@@ -206,29 +210,24 @@ const ToDosListView = () => {
                     </ItemTextBlock>
                 </ItemContent>
 
-                {/* Desktop: ícones edit + delete visíveis com Tooltip */}
-                <DesktopActions>
-                    <Tooltip title="Editar tarefa">
-                        <IconButton
-                            size="small"
-                            onClick={(e) => { e.stopPropagation(); handleEdit(); }}
-                        >
-                            <SysIcon name="edit" />
-                        </IconButton>
-                    </Tooltip>
-                    <Tooltip title="Excluir tarefa">
-                        <IconButton
-                            size="small"
-                            onClick={(e) => { e.stopPropagation(); handleDelete(); }}
-                            sx={{ color: 'error.main' }}
-                        >
-                            <SysIcon name="delete" />
-                        </IconButton>
-                    </Tooltip>
-                </DesktopActions>
+                {/* Desktop: só aparece para o dono */}
+                {isOwner && ( // ← adicionar condicional
+                    <DesktopActions>
+                        <Tooltip title="Editar tarefa">
+                            <IconButton size="small" onClick={(e) => { e.stopPropagation(); handleEdit(); }}>
+                                <SysIcon name="edit" />
+                            </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Excluir tarefa">
+                            <IconButton size="small" onClick={(e) => { e.stopPropagation(); handleDelete(); }} sx={{ color: 'error.main' }}>
+                                <SysIcon name="delete" />
+                            </IconButton>
+                        </Tooltip>
+                    </DesktopActions>
+                )}
 
-                {/* Mobile: menu 3 pontos (DesktopActions está display:none em sm) */}
-                {isMobile && (
+                {/* Mobile: menu 3 pontos — só para o dono */}
+                {isMobile && isOwner && ( // ← adicionar isOwner
                     <Box sx={{ flexShrink: 0, pr: 0.5 }}>
                         <MobileMenu onEdit={handleEdit} onDelete={handleDelete} />
                     </Box>

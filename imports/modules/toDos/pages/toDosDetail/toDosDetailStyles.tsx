@@ -4,14 +4,12 @@ import Box, { BoxProps } from '@mui/material/Box';
 import { sysSizing } from '../../../../ui/materialui/styles';
 import { SysSectionPaddingXY } from '../../../../ui/layoutComponents/sysLayoutComponents';
 
-
 interface IToDosDetailStyles {
     Container: ElementType<BoxProps>;
     LoadingContainer: ElementType<BoxProps>;
     FormContainer: ElementType<BoxProps>;
     ActionsContainer: ElementType<BoxProps>;
 }
-
 
 const ToDosDetailStyles: IToDosDetailStyles = {
     Container: styled(SysSectionPaddingXY)(() => ({

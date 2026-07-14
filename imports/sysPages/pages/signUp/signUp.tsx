@@ -15,8 +15,18 @@ const SignUpPage: React.FC = () => {
 	const navigate = useNavigate();
 	const { Container, Content, FormContainer, FormWrapper } = SignInStyles;
 
-	const handleSubmit = ({ email, password }: { email: string; password: string }) => {
-		userprofileApi.insertNewUser({ email, username: email, password }, (err, r) => {
+	const handleSubmit = ({ username, email, password, confirmPassword }: { username: string; email: string; password: string; confirmPassword: string; }) => {
+        //console.log({ email, password })
+
+        if(password !== confirmPassword){
+            showNotification({
+                type: 'error',
+                title: 'Senhas não coincidem',
+                message: 'A senha e a confirmação precisam ser iguais.'
+            })
+        }
+
+		userprofileApi.insertNewUser({ email, username, password }, (err, any) => {
 			if (err) {
 				showNotification({
 					type: 'error',
@@ -49,6 +59,12 @@ const SignUpPage: React.FC = () => {
 				<FormContainer>
                     <Typography variant="h5">Crie sua conta</Typography>
                     <SysForm schema={signUpSchema} onSubmit={handleSubmit} debugAlerts={false}>
+                        <SysTextField
+                                name="username"
+                                label="Nome"
+                                fullWidth
+                                placeholder="Como quer ser chamado?"
+                            />
                         <FormWrapper>
                             <SysTextField
                                 name="email"

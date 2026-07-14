@@ -1,8 +1,11 @@
 // region Imports
+import { Meteor } from 'meteor/meteor';
 import { Recurso } from '../config/recursos';
 import { toDosSch, IToDos, ToDoStatus } from './toDosSch';
 import { userprofileServerApi } from '../../../modules/userprofile/api/userProfileServerApi';
 import { ProductServerBase } from '../../../api/productServerBase';
+import { getUserServer } from '../../../modules/userprofile/api/userProfileServerApi';
+import { IContext } from '/imports/typings/IContext';
 // endregion
 
 // Helper reutilizado pelas duas transformed publications
@@ -27,22 +30,32 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
         });
 
         // Publicação principal da lista (com filtro e sort do cliente)
+        // BMR-05: filtra no servidor tarefas pessoais de outros usuários
         this.addTransformedPublication(
             'toDosList',
-            (filter = {}, options: { sort?: Record<string, 1 | -1> } = {}) => {
-                return this.defaultListCollectionPublication(filter, {
-                    sort: options?.sort,
-                    projection: {
-                        title: 1,
-                        description: 1,
-                        priority: 1,
-                        status: 1,
-                        completed: 1,
-                        completedAt: 1,
-                        createdat: 1,
-                        createdby: 1
+            async (filter = {}, options: { sort?: Record<string, 1 | -1>; limit?:number; skip?: number } = {}) => {
+                const user = await getUserServer();
+                const userId = user?._id;
+                
+                // Tarefas visíveis: públicas OU criadas pelo próprio usuário
+                const visibilityFilter = userId
+                    ? { $or: [{ isPersonal: { $ne: true } }, { createdby: userId }] }
+                    : { isPersonal: { $ne: true } };
+                    
+                return this.defaultListCollectionPublication(
+                    { ...filter, ...visibilityFilter },
+                    {
+                        sort:       options?.sort  ?? { createdat: -1 },
+                        limit:      options?.limit ?? 4,
+                        ...(options?.skip !== undefined ? { skip: options.skip } : {}),
+                        projection: {
+                            title: 1, description: 1, priority: 1,
+                            status: 1, isPersonal: 1,
+                            completed: 1, completedAt: 1,
+                            createdat: 1, createdby: 1
+                        }
                     }
-                });
+                );
             },
             transformWithCreatedByName
         );
@@ -68,15 +81,23 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
         // O filtro e o limite são feitos aqui no servidor, conforme exigido
         this.addTransformedPublication(
             'recentToDos',
-            () => {
+            async () => {
+                const user = await getUserServer();
+                const userId = user?._id;
+
+                const visibilityFilter = userId
+                    ? { $or: [{ isPersonal: { $ne: true } }, { createdby: userId }] }
+                    : { isPersonal: { $ne: true } };
+
                 return this.defaultListCollectionPublication(
-                    {},
+                    visibilityFilter,
                     {
                         sort: { lastupdate: -1 },
                         limit: 5,
                         projection: {
                             title: 1,
                             status: 1,
+                            isPersonal: 1,
                             completed: 1,
                             lastupdate: 1,
                             createdat: 1,
@@ -91,7 +112,42 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
         this.registerMethod('toggleStatus', this.toggleStatus.bind(this));
     }
 
+    //BMR-04: apenas o criador pode editar
+    async beforeUpdate(docObj: IToDos, context: any) {
+        const existing = await this.getCollectionInstance().findOneAsync({ _id: docObj._id });
+        if (existing && existing.createdby !== context.user?._id) {
+            throw new Meteor.Error(
+                'acesso-negado',
+                'Apenas o criador desta tarefa pode editá-la.'
+            );
+        }
+        return super.beforeUpdate(docObj, context);
+    }
+
+    //BMR-04: apenas o criador pode excluir
+    async beforeRemove(docObj: IToDos, context: any) {
+        const existing = await this.getCollectionInstance().findOneAsync({ _id: docObj._id });
+        if (existing && existing.createdby !== context.user?._id) {
+            throw new Meteor.Error(
+                'acesso-negado',
+                'Apenas o criador desta tarefa pode excluí-la.'
+            );
+        }
+        return super.beforeRemove(docObj, context);
+    }
+
+    //Toggle de status via método customizado
     private async toggleStatus({ docId, currentStatus }: { docId: string; currentStatus?: ToDoStatus }) {
+        //
+        const user = await getUserServer();
+        const existing = await this.getCollectionInstance().findOneAsync({ _id: docId });
+        
+        if(existing && existing.createdby !== user?._id){
+            throw new Meteor.Error(
+                'acesso-negado',
+                'Apenas o criador desta tarefa pode alterá-la'
+            );
+        }
         try {
             const isCurrentlyDone = currentStatus === 'concluida';
             const newStatus: ToDoStatus = isCurrentlyDone ? 'nao_concluida' : 'concluida';

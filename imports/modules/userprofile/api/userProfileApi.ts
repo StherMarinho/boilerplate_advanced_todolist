@@ -22,6 +22,7 @@ class UserProfileApi extends OfflineBaseApi {
 			console.log(e, r);
 		}
 	) {
+		console.log("userdata", userData)
 		this.callMethod('insert', userData, callback);
 	}
 

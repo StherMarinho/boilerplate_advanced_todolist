@@ -1,6 +1,7 @@
 import { validarEmail } from '../../../libs/validaEmail';
 import { IDoc } from '../../../typings/IDoc';
 import { ISchema } from '../../../typings/ISchema';
+import { Meteor } from 'meteor/meteor';
 import User = Meteor.User;
 
 export const userProfileSch: ISchema<IUserProfile> = {
@@ -67,7 +68,26 @@ export const userProfileSch: ISchema<IUserProfile> = {
 				label: 'Desativado'
 			}
 		]
+	},
+	avatar: {
+    type: Object,
+    optional: true,
+    label: 'Avatar',
+	},
+	'avatar.type': {
+		type: String,
+		optional: true,
+		allowedValues: ['preset', 'upload'],
+	},
+	'avatar.presetId': {
+		type: String,
+		optional: true,
+	},
+	'avatar.uploadUrl': {
+		type: String,
+		optional: true,
 	}
+
 };
 
 export interface IUserProfile extends IDoc {
@@ -77,6 +97,11 @@ export interface IUserProfile extends IDoc {
 	email: string;
 	roles?: string[];
 	status?: string;
+	avatar?: {
+		type: 'preset' | 'upload';
+		presetId?: string;   // ex: 'avatar3'
+		uploadUrl?: string;  // URL do attachmentsCollection
+	};
 }
 
 export interface IMeteorUser extends User {

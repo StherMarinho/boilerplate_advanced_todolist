@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { Typography, Button, List, ListItem, Chip, ListItemAvatar, ListItemText, Avatar, Box  , CircularProgress } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { useTracker } from 'meteor/react-meteor-data';
@@ -10,6 +10,8 @@ import { Meteor } from 'meteor/meteor';
 import { toDosApi } from '/imports/modules/toDos/api/toDosApi';
 import SysIcon from '/imports/ui/components/sysIcon/sysIcon';
 import { MaterialSymbolsIconsNames } from '/imports/ui/components/sysIcon/materialSymbolsIcons';
+import { userprofileApi } from '/imports/modules/userprofile/api/userProfileApi';
+import AuthContext, { IAuthContext } from '/imports/app/authProvider/authContext';
 interface IStatusConfig {
 	label: string;
 	icon: MaterialSymbolsIconsNames;
@@ -63,8 +65,9 @@ const TaskListItem: React.FC<{ task: any; divider?: boolean }> = ({ task, divide
 const Home: React.FC = () => {
     const { Container, Header, RecentContainer, RecentPaper, RecentButton } = HomeStyles;
     const navigate = useNavigate();
-    const user = useTracker(() => Meteor.user());
-    const userName = user?.username || (user as any)?.profile?.name || 'Usuário';
+    //const user = useTracker(() => Meteor.user());
+    //const userName = user?.username || (user as any)?.profile?.name || 'Usuário';
+    const { user: authUser } = useContext<IAuthContext>(AuthContext);
 
     const { loading, recentTasks } = useTracker(() => {
         const subHandle = toDosApi.subscribe('recentToDos', {});
@@ -73,6 +76,14 @@ const Home: React.FC = () => {
             : [];
         return { loading: !subHandle?.ready(), recentTasks: tasks };
     }, []);
+
+    const { userName } = useTracker(() => {
+    const subHandle = userprofileApi.subscribe('userProfileDetail', { _id: authUser?._id });
+    const profile = subHandle?.ready()
+        ? userprofileApi.findOne({ _id: authUser?._id })
+        : null;
+    return { userName: profile?.username || 'Usuário' };
+    }, [authUser?._id]);
 
     // Separa primeira tarefa (fica na linha do título) das demais
     const [firstTask, ...remainingTasks] = recentTasks;

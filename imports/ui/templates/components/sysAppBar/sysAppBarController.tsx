@@ -45,7 +45,11 @@ const SysAppBar: React.FC<ISysAppBarController> = ({
         {
             key: 'perfil',
             // onClick: () => showUserProfileDetailControllerModal(showModal, {}),
-            otherProps: {  label: user?.username || '-',  startIcon: (<SysAvatar name={user?.username}/>)},
+            onClick: () => navigate('/userprofile/me'),
+            otherProps: {
+                label: user?.username || '-',
+                startIcon: <SysAvatar name={user?.username} />
+            }
         },
         {
             key: 'sair',

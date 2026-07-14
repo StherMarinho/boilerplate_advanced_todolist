@@ -410,11 +410,17 @@ class UserProfileServerApi extends ProductServerBase<IUserProfile> {
 	async afterInsert(doc: IUserProfileEstendido, _context: IContext) {
 		if (Meteor.isServer) {
 			if (doc.password) {
-				Accounts.sendVerificationEmail(doc._id!);
+				// Marca o email como verificado automaticamente
+				await Meteor.users.updateAsync(
+					{ _id: doc._id },
+					{ $set: { 'emails.0.verified': true } }
+				);
+				// Só envia o email de verificação se quiser (opcional)
+				// Accounts.sendVerificationEmail(doc._id!);
 			} else {
 				Accounts.sendEnrollmentEmail(doc._id!);
 			}
-		}
+    }
 	}
 
 	async beforeUpdate(docObj: IUserProfile, context: IContext) {

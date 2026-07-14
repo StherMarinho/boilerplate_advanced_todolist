@@ -40,6 +40,12 @@ export const toDosSch: ISchema<IToDos> = {
             { value: "concluida", label: "Concluída" },
         ]
     },
+    isPersonal:{
+        type: Boolean,
+        label: 'Tarefa Pessoal',
+        defaultValue: false,
+        optional: true
+    },
     completed: {
         type: Boolean,
         label: 'Concluída',
@@ -54,12 +60,12 @@ export const toDosSch: ISchema<IToDos> = {
     }
 };
 
-
 export interface IToDos extends IDoc {
     title: string;
     description?: string;
     priority?: ToDoPriority;
     status?: ToDoStatus;
+    isPersonal?: boolean;
     completed: boolean;
     completedAt: Date | null;
     // Campo derivado: nunca é persistido na coleção toDos.
