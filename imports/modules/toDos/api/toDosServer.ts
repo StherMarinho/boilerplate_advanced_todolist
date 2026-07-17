@@ -30,29 +30,67 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
         });
 
         // Publicação principal da lista (com filtro e sort do cliente)
-        // BMR-05: filtra no servidor tarefas pessoais de outros usuários
+        // Tarefas NÃO concluídas do usuário (com paginação)
         this.addTransformedPublication(
-            'toDosList',
-            async (filter = {}, options: { sort?: Record<string, 1 | -1>; limit?:number; skip?: number } = {}) => {
+            'toDosListPending',
+            async (filter = {}, options: { sort?: Record<string, 1 | -1>; limit?: number; skip?: number } = {}) => {
                 const user = await getUserServer();
                 const userId = user?._id;
-                
-                // Tarefas visíveis: públicas OU criadas pelo próprio usuário
-                const visibilityFilter = userId
-                    ? { $or: [{ isPersonal: { $ne: true } }, { createdby: userId }] }
-                    : { isPersonal: { $ne: true } };
-                    
+                if (!userId) return this.collectionInstance.find({ _id: 'none' });
+
+                // Se limit for muito alto, é chamada do contador — ignorar skip
+                const isCounterCall = (options?.limit ?? 0) > 100;
+
                 return this.defaultListCollectionPublication(
-                    { ...filter, ...visibilityFilter },
+                    { ...filter, createdby: userId, status: { $ne: 'concluida' } },
                     {
-                        sort:       options?.sort  ?? { createdat: -1 },
-                        limit:      options?.limit ?? 4,
-                        ...(options?.skip !== undefined ? { skip: options.skip } : {}),
+                        sort: options?.sort ?? { createdat: -1 },
+                        limit: options?.limit ?? 4, // não passa skip quando for chamada do contador
+                        ...(!isCounterCall && options?.skip !== undefined ? { skip: options.skip } : {}),
                         projection: {
-                            title: 1, description: 1, priority: 1,
-                            status: 1, isPersonal: 1,
-                            completed: 1, completedAt: 1,
-                            createdat: 1, createdby: 1
+                            title: 1, 
+                            description: 1, 
+                            priority: 1,
+                            status: 1, 
+                            isPersonal: 1, 
+                            completed: 1,
+                            completedAt: 1, 
+                            createdat: 1, 
+                            createdby: 1
+                        }
+                    }
+                );
+            },
+            transformWithCreatedByName
+        );
+        
+
+        // Concluídas 
+        this.addTransformedPublication(
+            'toDosListDone',
+            async (filter = {}, options: { sort?: Record<string, 1 | -1>; limit?: number; skip?: number } = {}) => {
+                const user = await getUserServer();
+                const userId = user?._id;
+                if (!userId) return this.collectionInstance.find({ _id: 'none' });
+
+                const isCounterCall = (options?.limit ?? 0) > 100;
+
+                return this.defaultListCollectionPublication(
+                    { ...filter, createdby: userId, status: 'concluida' },
+                    {
+                        sort: options?.sort ?? { completedAt: -1 },
+                        limit: options?.limit ?? 4,
+                        ...(!isCounterCall && options?.skip !== undefined ? { skip: options.skip } : {}),
+                        projection: {
+                            title: 1, 
+                            description: 1, 
+                            priority: 1,
+                            status: 1, 
+                            isPersonal: 1, 
+                            completed: 1,
+                            completedAt: 1, 
+                            createdat: 1, 
+                            createdby: 1
                         }
                     }
                 );
@@ -63,18 +101,18 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
         // Detalhe de uma tarefa específica
         this.addPublication('toDosDetail', (filter = {}) => {
             return this.defaultDetailCollectionPublication(filter, {
-                projection: {
-                    title: 1,
-                    description: 1,
-                    priority: 1,
-                    status: 1,
-                    completed: 1,
-                    completedAt: 1,
-                    createdat: 1,
-                    createdby: 1
-                }
+                    projection: {
+                        title: 1,
+                        description: 1,
+                        priority: 1,
+                        status: 1,
+                        completed: 1,
+                        completedAt: 1,
+                        createdat: 1,
+                        createdby: 1
+                    }
+                });
             });
-        });
 
         // BMR-02: últimas 5 tarefas para a Home — filtro feito no servidor
         // Ordena por lastupdate (não createdat) para incluir tarefas editadas
@@ -110,8 +148,32 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
         );
 
         this.registerMethod('toggleStatus', this.toggleStatus.bind(this));
+        this.registerMethod('countPending', this.countPending.bind(this));
+        this.registerMethod('countDone', this.countDone.bind(this));
+
+    }
+    
+    private async countPending(filter: object = {}, context: IContext) {
+        const userId = context.user?._id;
+        if (!userId) return 0;
+
+        return await this.getCollectionInstance().find({
+            ...filter,
+            createdby: userId,
+            status: { $ne: 'concluida' }
+        }).countAsync();
     }
 
+    private async countDone(filter: object = {}, context: IContext) {
+        const userId = context.user?._id;
+        if (!userId) return 0;
+
+        return await this.getCollectionInstance().find({
+            ...filter,
+            createdby: userId,
+            status: 'concluida'
+        }).countAsync();
+    }
     //BMR-04: apenas o criador pode editar
     async beforeUpdate(docObj: IToDos, context: any) {
         const existing = await this.getCollectionInstance().findOneAsync({ _id: docObj._id });
@@ -138,7 +200,6 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
 
     //Toggle de status via método customizado
     private async toggleStatus({ docId, currentStatus }: { docId: string; currentStatus?: ToDoStatus }) {
-        //
         const user = await getUserServer();
         const existing = await this.getCollectionInstance().findOneAsync({ _id: docId });
         
@@ -176,6 +237,7 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
                 message: `Erro ao atualizar tarefa: ${e.message}`
             };
         }
+
     }
 }
 

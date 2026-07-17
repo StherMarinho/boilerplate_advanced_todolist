@@ -25,8 +25,7 @@ import ToDosListStyles from './toDosListStyles';
 import { IToDos, ToDoStatus } from '../../api/toDosSch';
 import ToDosDetailDrawer from '../toDosDetail/toDosDetailDrawer';
 
-//  Helpers de apresentação 
-
+//  Icones do status das tarefas
 interface IStatusIconConfig {
     name: MaterialSymbolsIconsNames;
     color: string;
@@ -39,8 +38,9 @@ const statusIconConfig: Record<string, IStatusIconConfig> = {
 };
 
 const getStatusIcon = (status?: ToDoStatus, completed?: boolean): IStatusIconConfig => {
-    if (status) 
+    if (status){ 
         return statusIconConfig[status] ?? statusIconConfig.nao_concluida;
+    }
     return completed ? statusIconConfig.concluida : statusIconConfig.nao_concluida;
 };
 
@@ -48,7 +48,6 @@ const isCompleted = (doc: IToDos) =>
     doc.status === 'concluida' || (!doc.status && doc.completed);
 
 // Menu mobile (3 pontos) 
-
 interface IMobileMenuProps {
     onEdit: () => void;
     onDelete: () => void;
@@ -88,8 +87,7 @@ const MobileMenu: React.FC<IMobileMenuProps> = ({ onEdit, onDelete }) => {
     );
 };
 
-//  Grupo colapsável 
-
+//  Container colapsável 
 interface IGroupSectionProps {
     title: string;
     count: number;
@@ -123,7 +121,6 @@ const GroupSection: React.FC<IGroupSectionProps> = ({
 };
 
 //  View principal 
-
 const ToDosListView = () => {
     const controller = useContext(ToDosListControllerContext);
     const sysLayoutContext = useContext<IAppLayoutContext>(AppLayoutContext);
@@ -133,17 +130,17 @@ const ToDosListView = () => {
 
     const {
         Container,
-        LoadingContainer,
-        SearchContainer,
+        DesktopActions,
+        EmptyState,
         ItemWrapper,
         ItemContent,
         ItemTextBlock,
-        DesktopActions,
+        LoadingContainer,
+        PaginationContainer,
+        SearchContainer,
         TaskTitle,
         TaskTitleDone,
-        TaskMeta,
-        PaginationContainer,
-        EmptyState
+        TaskMeta
     } = ToDosListStyles;
 
     const [selectedToDo, setSelectedToDo] = useState<IToDos | null>(null);
@@ -158,11 +155,16 @@ const ToDosListView = () => {
         setDrawerOpen(false);
     };
 
-    const { currentUserId } = controller;
-    const myTasks = controller.toDosList.filter((t) => t.createdby === currentUserId);
-    const pending = myTasks.filter((t) => !isCompleted(t));
-    const done = myTasks.filter((t) =>  isCompleted(t));
-    const totalPages = Math.ceil(controller.totalCount / controller.pageSize);
+    const { pendingList, pendingTotal, pendingPage, onPendingPageChange,
+    doneList, doneTotal, donePage, onDonePageChange,
+    loading, pageSize, currentUserId,
+    onAddButtonClick, onDeleteButtonClick, onToggleStatus, onSearchChange, } = controller;
+    //const myTasks = controller.toDosList.filter((t) => t.createdby === currentUserId);
+    //const pending = myTasks.filter((t) => !isCompleted(t));
+    //const done = myTasks.filter((t) =>  isCompleted(t));
+    
+    const totalPagesPending = Math.ceil(pendingTotal / pageSize);
+    const totalPagesDone    = Math.ceil(doneTotal    / pageSize);
 
     const renderItem = (todo: IToDos) => {
         const iconConfig = getStatusIcon(todo.status, todo.completed);
@@ -176,7 +178,7 @@ const ToDosListView = () => {
             closeDialog: sysLayoutContext.closeDialog,
             title: 'Excluir tarefa',
             message: `Deseja excluir "${todo.title}"?`,
-            onDeleteConfirm: () => controller.onDeleteButtonClick(todo)
+            onDeleteConfirm: () => onDeleteButtonClick(todo)
         });
 
         return (
@@ -185,7 +187,7 @@ const ToDosListView = () => {
                 <Tooltip title={done ? 'Marcar como não concluída' : 'Marcar como concluída'}>
                     <Checkbox
                         checked={done}
-                        onClick={(e) => { e.stopPropagation(); controller.onToggleStatus(todo); }}
+                        onClick={(e) => { e.stopPropagation(); onToggleStatus(todo); }}
                         color="success"
                         size="small"
                         sx={{ ml: 0.5, flexShrink: 0 }}
@@ -211,7 +213,7 @@ const ToDosListView = () => {
                 </ItemContent>
 
                 {/* Desktop: só aparece para o dono */}
-                {isOwner && ( // ← adicionar condicional
+                {isOwner && ( // adicionar condicional
                     <DesktopActions>
                         <Tooltip title="Editar tarefa">
                             <IconButton size="small" onClick={(e) => { e.stopPropagation(); handleEdit(); }}>
@@ -227,7 +229,7 @@ const ToDosListView = () => {
                 )}
 
                 {/* Mobile: menu 3 pontos — só para o dono */}
-                {isMobile && isOwner && ( // ← adicionar isOwner
+                {isMobile && isOwner && ( //adicionar isOwner
                     <Box sx={{ flexShrink: 0, pr: 0.5 }}>
                         <MobileMenu onEdit={handleEdit} onDelete={handleDelete} />
                     </Box>
@@ -254,7 +256,7 @@ const ToDosListView = () => {
                     <CircularProgress />
                     <Typography variant="body1">Aguarde, carregando tarefas...</Typography>
                 </LoadingContainer>
-            ) : controller.toDosList.length === 0 ? (
+            ) : pendingList.length === 0 && doneList.length === 0 ? (
                 <EmptyState>
                     <SysIcon name="description" sx={{ fontSize: 48, color: 'text.disabled' }} />
                     <Typography variant="body1" color="text.secondary">
@@ -266,30 +268,44 @@ const ToDosListView = () => {
                 </EmptyState>
             ) : (
                 <Box sx={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    {pending.length > 0 && (
-                        <GroupSection title="Não Concluídas" count={pending.length}>
-                            {pending.map(renderItem)}
-                        </GroupSection>
-                    )}
-                    {done.length > 0 && (
-                        <GroupSection title="Concluídas" count={done.length}>
-                            {done.map(renderItem)}
-                        </GroupSection>
-                    )}
 
-                    {totalPages > 1 && (
-                        <PaginationContainer>
-                            <Pagination
-                                count={totalPages}
-                                page={controller.page}
-                                onChange={(_e, p) => controller.onPageChange(p)}
-                                color="primary"
-                                shape="rounded"
-                                showFirstButton
-                                showLastButton
-                            />
-                        </PaginationContainer>
-                    )}
+                    {/* ── Não Concluídas ── */}
+                    <GroupSection title="Não Concluídas" count={pendingTotal} defaultOpen={true}>
+                        {pendingList.map(renderItem)}
+                        {totalPagesPending > 1 && (
+                            <PaginationContainer>
+                                <Pagination
+                                    count={totalPagesPending}
+                                    page={pendingPage}
+                                    onChange={(_e, p) => onPendingPageChange(p)}
+                                    color="primary"
+                                    shape="rounded"
+                                    showFirstButton
+                                    showLastButton
+                                    size="small"
+                                />
+                            </PaginationContainer>
+                        )}
+                    </GroupSection>
+
+                    {/* ── Concluídas ── */}
+                    <GroupSection title="Concluídas" count={doneTotal} defaultOpen={true}>
+                        {doneList.map(renderItem)}
+                        {totalPagesDone > 1 && (
+                            <PaginationContainer>
+                                <Pagination
+                                    count={totalPagesDone}
+                                    page={donePage}
+                                    onChange={(_e, p) => onDonePageChange(p)}
+                                    color="primary"
+                                    shape="rounded"
+                                    showFirstButton
+                                    showLastButton
+                                    size="small"
+                                />
+                            </PaginationContainer>
+                        )}
+                    </GroupSection>
                 </Box>
             )}
 
@@ -316,4 +332,3 @@ const ToDosListView = () => {
 };
 
 export default ToDosListView;
-

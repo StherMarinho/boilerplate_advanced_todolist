@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useMemo } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { nanoid } from 'nanoid';
 import { useNavigate } from 'react-router-dom';
 import { useTracker } from 'meteor/react-meteor-data';
@@ -6,65 +6,87 @@ import { IToDos } from '../../api/toDosSch';
 import { toDosApi } from '../../api/toDosApi';
 import ToDosListView from './toDosListView';
 import AppLayoutContext, { IAppLayoutContext } from '/imports/app/appLayoutProvider/appLayoutContext';
-import AuthContext, { IAuthContext } from '/imports/app/authProvider/authContext'; // ← adicionar
+import AuthContext, { IAuthContext } from '/imports/app/authProvider/authContext';
 
 const PAGESIZE = 4;
-
-interface IInitialConfig {
-    sortProperties: { field: string; sortAscending: boolean };
-    filter: Object;
-    page: number;
-}
 
 export interface IToDosListControllerContext {
     onAddButtonClick: () => void;
     onDeleteButtonClick: (doc: IToDos) => void;
     onToggleStatus: (doc: IToDos) => void;
-    toDosList: IToDos[];
+    pendingList: IToDos[];
+    pendingTotal: number;
+    pendingPage: number;
+    onPendingPageChange: (p: number) => void;
+    doneList: IToDos[];
+    doneTotal: number;
+    donePage: number;
+    onDonePageChange: (p: number) => void;
     loading: boolean;
-    onSearchChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
-    page: number;
-    totalCount: number;
     pageSize: number;
-    onPageChange: (newPage: number) => void;
-    currentUserId: string | undefined; // ← adicionar
+    onSearchChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+    currentUserId: string | undefined;
 }
 
 export const ToDosListControllerContext = React.createContext<IToDosListControllerContext>(
     {} as IToDosListControllerContext
 );
 
-const initialConfig: IInitialConfig = {
-    sortProperties: { field: 'createdat', sortAscending: false },
-    filter: {},
-    page: 1
-};
-
 const ToDosListController = () => {
-    const [config, setConfig] = React.useState<IInitialConfig>(initialConfig);
     const navigate = useNavigate();
     const sysLayoutContext = useContext<IAppLayoutContext>(AppLayoutContext);
-    const { user } = useContext<IAuthContext>(AuthContext); 
+    const { user } = useContext<IAuthContext>(AuthContext);
 
-    const { sortProperties, filter, page } = config;
-    const sort = { [sortProperties.field]: sortProperties.sortAscending ? 1 : -1 };
-    const skip = (page - 1) * PAGESIZE;
+    const [searchFilter, setSearchFilter] = React.useState<object>({});
+    const [pendingPage, setPendingPage]   = React.useState(1);
+    const [donePage, setDonePage]         = React.useState(1);
+    const [pendingTotal, setPendingTotal] = useState(0);
+    const [doneTotal, setDoneTotal]       = useState(0);
 
-    const { loading, toDosList, totalCount } = useTracker(() => {
-        const subHandle = toDosApi.subscribe('toDosList', filter, {
-            sort,
-            limit: PAGESIZE,
-            skip
+    // Busca contagens via Method — simples, confiável, sem depender do contador automático
+    const fetchCounts = useCallback((filter: object) => {
+        toDosApi.callMethod('countPending', filter, (err: any, count: number) => {
+            if (!err) setPendingTotal(count ?? 0);
         });
-        const countHandle = toDosApi.subscribe('CountToDosList', filter);
-        const toDosList = subHandle?.ready()
-            ? toDosApi.find(filter, { sort, limit: PAGESIZE, skip }).fetch()
-            : [];
-        const countDoc = toDosApi.counts?.find({ _id: 'toDosListTotal' })?.fetch()?.[0];
-        const totalCount = countDoc?.count ?? toDosList.length;
+        toDosApi.callMethod('countDone', filter, (err: any, count: number) => {
+            if (!err) setDoneTotal(count ?? 0);
+        });
+    }, []);
 
-        return { toDosList, loading: !!subHandle && !subHandle.ready(), totalCount };
-    }, [config]);
+    // Recarrega contagens quando filtro muda
+    useEffect(() => {
+        fetchCounts(searchFilter);
+    }, [searchFilter]);
+
+    const { loading, pendingList, doneList } = useTracker(() => {
+        const _skipPending = (pendingPage - 1) * PAGESIZE;
+        const _skipDone    = (donePage - 1)    * PAGESIZE;
+
+        const subPending = toDosApi.subscribe('toDosListPending', searchFilter, {
+            sort: { createdat: -1 }, limit: PAGESIZE, skip: _skipPending
+        });
+        const subDone = toDosApi.subscribe('toDosListDone', searchFilter, {
+            sort: { completedAt: -1 }, limit: PAGESIZE, skip: _skipDone
+        });
+
+        const allReady = subPending?.ready() && subDone?.ready();
+
+        const pendingList = allReady
+            ? toDosApi.find({ status: { $ne: 'concluida' } }, { sort: { createdat: -1 } }).fetch()
+            : [];
+        const doneList = allReady
+            ? toDosApi.find({ status: 'concluida' }, { sort: { completedAt: -1 } }).fetch()
+            : [];
+
+        return { loading: !allReady, pendingList, doneList };
+    }, [searchFilter, pendingPage, donePage]);
+
+    // useEffect separado — recarrega contagens quando lista muda ou filtro muda
+    useEffect(() => {
+        if (!loading) {
+            fetchCounts(searchFilter);
+        }
+    }, [loading, searchFilter]); // quando termina de carregar ou filtro muda
 
     const onAddButtonClick = useCallback(() => {
         navigate(`/toDos/create/${nanoid()}`);
@@ -77,8 +99,9 @@ const ToDosListController = () => {
                 return;
             }
             sysLayoutContext.showNotification({ message: result?.message ?? 'Tarefa excluída com sucesso!' });
+            fetchCounts(searchFilter); // ← atualiza contagem após deletar
         });
-    }, []);
+    }, [searchFilter]);
 
     const onToggleStatus = useCallback((doc: IToDos) => {
         toDosApi.callMethod('toggleStatus', { docId: doc._id, currentStatus: doc.status }, (err: any, result: any) => {
@@ -87,41 +110,40 @@ const ToDosListController = () => {
                 return;
             }
             sysLayoutContext.showNotification({ message: result?.message ?? 'Tarefa atualizada com sucesso!' });
+            fetchCounts(searchFilter); // ← atualiza contagem após toggle
         });
-    }, []);
+    }, [searchFilter]);
 
     const onSearchChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
         const { value } = event.target;
-        const delayedSearch = setTimeout(() => {
-            setConfig((prev) => ({
-                ...prev,
-                page: 1,
-                filter: { ...prev.filter, description: { $regex: value.trim(), $options: 'i' } }
-            }));
+        const t = setTimeout(() => {
+            const newFilter = value.trim()
+                ? { title: { $regex: value.trim(), $options: 'i' } }
+                : {};
+            setSearchFilter(newFilter);
+            setPendingPage(1);
+            setDonePage(1);
         }, 1000);
-        return () => clearTimeout(delayedSearch);
+        return () => clearTimeout(t);
     }, []);
 
-    const onPageChange = useCallback((newPage: number) => {
-        setConfig((prev) => ({ ...prev, page: newPage }));
-    }, []);
-
-    const providerValues: IToDosListControllerContext = useMemo(
-        () => ({
-            onAddButtonClick,
-            onDeleteButtonClick,
-            onToggleStatus,
-            toDosList,
-            loading,
-            onSearchChange,
-            page,
-            totalCount,
-            pageSize: PAGESIZE,
-            onPageChange,
-            currentUserId: user?._id, 
-        }),
-        [toDosList, loading, page, totalCount, user?._id] 
-    );
+    const providerValues: IToDosListControllerContext = useMemo(() => ({
+        onAddButtonClick,
+        onDeleteButtonClick,
+        onToggleStatus,
+        pendingList,
+        pendingTotal,
+        pendingPage,
+        onPendingPageChange: setPendingPage,
+        doneList,
+        doneTotal,
+        donePage,
+        onDonePageChange: setDonePage,
+        loading,
+        pageSize: PAGESIZE,
+        onSearchChange,
+        currentUserId: user?._id,
+    }), [pendingList, pendingTotal, pendingPage, doneList, doneTotal, donePage, loading, user?._id]);
 
     return (
         <ToDosListControllerContext.Provider value={providerValues}>

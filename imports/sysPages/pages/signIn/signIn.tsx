@@ -17,7 +17,7 @@ const SignInPage: React.FC = () => {
 	const { Container, Content, FormContainer, FormWrapper } = SignInStyles;
 
 	const handleSubmit = ({ email, password }: { email: string; password: string }) => {
-		console.log({ email, password })
+		//console.log({ email, password })
 		signIn(email, password, (err) => {
 			if (!err) {
 				navigate('/');
