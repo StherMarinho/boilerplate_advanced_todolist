@@ -58,7 +58,7 @@ export const PasswordRecovery = (props: IDefaultContainerProps) => {
 					showNotification({
 						type: 'success',
 						title: 'Senha enviada!',
-						message: 'Acesse seu email e clique no link para criar uma nova senha.'
+						message: 'Siga os passos para criar uma nova senha.'
 					});
 				setLoading(false);
 				setMsg((prev) => !prev);
@@ -95,7 +95,7 @@ export const PasswordRecovery = (props: IDefaultContainerProps) => {
 					<Typography variant="body1" color={(theme) => theme.palette.sysText?.body} sx={{ textAlign: 'center' }}>
 						{!msg
 							? 'Confirme seu e-mail abaixo para receber um link de redefinição da sua senha'
-							: 'Email enviado!'}
+							: null}
 					</Typography>
 					{!msg ? (
 					// formulário existente,sem mudança
@@ -143,13 +143,6 @@ export const PasswordRecovery = (props: IDefaultContainerProps) => {
 						borderColor: 'divider',
 						bgcolor: 'background.paper'
 					}}>
-						<Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-							<SysIcon name="markEmailRead" sx={{ color: 'success.main', fontSize: 28 }} />
-							<Typography variant="subtitle1" fontWeight={600}>
-								Siga os passos:
-							</Typography>
-						</Box>
-
 
 						{[
 							{ step: '1', text: 'Acesse o SMTPBucket para visualizar o email enviado' },
@@ -171,7 +164,6 @@ export const PasswordRecovery = (props: IDefaultContainerProps) => {
 								<Typography variant="body2" sx={{ pt: 0.3 }}>{text}</Typography>
 							</Box>
 						))}
-
 
 						<Button
 							variant="contained"
