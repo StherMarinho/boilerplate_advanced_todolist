@@ -47,11 +47,13 @@ const AppLayoutProvider: React.FC<{ children?: ReactNode }> = ({ children }) => 
 	}, [isMobile, isTablet]);
 
     //region Show Notification
-    const handleCloseNotification = useCallback(({ event, reason, callBack }: ICloseNotification = {}) => {
+    const handleCloseNotification = useCallback((args: ICloseNotification = {}) => {
+        if (!args) return; // guard contra null
+        const { event, reason, callBack } = args;
         if (reason === 'clickaway') return;
         setShowNotification(defaultState);
         callBack?.(event, reason);
-    },[]);
+    }, []);
 
     const handleShowNotification = useCallback(({ onOpen, onClose, ...props }: IShowNotificationProps) => {
         handleCloseNotification();

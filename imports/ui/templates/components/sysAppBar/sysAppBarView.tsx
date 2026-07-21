@@ -45,18 +45,24 @@ const SysAppBarView: React.FC<ISysAppBar> = ({logo}) => {
           </Fragment>
         </Styles.navContainerMobile>
         <Fragment>
-          <SysAvatar 
-            name={ controller.userName } 
-            activateOutline
-            onClick={controller.abrirMenuPerfil}
-            size='large'
-          />
-          <SysMenu
-              ref={controller.menuPerfilRef}
-              options={controller.getOpcoesMenuDeUsuario()}
-              activeArrow
-              anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-              transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+            {controller.avatarNode
+                ? React.cloneElement(controller.avatarNode as React.ReactElement, {
+                    onClick: controller.abrirMenuPerfil,
+                    style: { cursor: 'pointer' }
+                  })
+                : <SysAvatar
+                    name={controller.userName}
+                    activateOutline
+                    onClick={controller.abrirMenuPerfil}
+                    size='large'
+                  />
+            }
+            <SysMenu
+                ref={controller.menuPerfilRef}
+                options={controller.getOpcoesMenuDeUsuario()}
+                activeArrow
+                anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+                transformOrigin={{ horizontal: 'right', vertical: 'top' }}
             />
         </Fragment>
       </Styles.container>

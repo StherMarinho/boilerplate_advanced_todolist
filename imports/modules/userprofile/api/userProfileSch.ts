@@ -69,24 +69,12 @@ export const userProfileSch: ISchema<IUserProfile> = {
 			}
 		]
 	},
-	avatar: {
-    type: Object,
-    optional: true,
-    label: 'Avatar',
-	},
-	'avatar.type': {
+	avatarData:{
 		type: String,
-		optional: true,
-		allowedValues: ['preset', 'upload'],
-	},
-	'avatar.presetId': {
-		type: String,
+		label: 'Avatar',
+		defaultValue: '',
 		optional: true,
 	},
-	'avatar.uploadUrl': {
-		type: String,
-		optional: true,
-	}
 
 };
 
@@ -97,11 +85,7 @@ export interface IUserProfile extends IDoc {
 	email: string;
 	roles?: string[];
 	status?: string;
-	avatar?: {
-		type: 'preset' | 'upload';
-		presetId?: string;   // ex: 'avatar3'
-		uploadUrl?: string;  // URL do attachmentsCollection
-	};
+	avatarData?: string
 }
 
 export interface IMeteorUser extends User {

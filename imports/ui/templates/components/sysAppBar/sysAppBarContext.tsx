@@ -11,7 +11,8 @@ interface ISysAppBarContext {
     abrirMenuPerfil: (event: React.MouseEvent<HTMLElement>) => void;
     abrirMenuMobile: (event: React.MouseEvent<HTMLElement>) => void;
     getOpcoesMenuDeUsuario: () => Array<ISysMenuItem>;
-    getOpcoesMenuMobile: () => Array<ISysMenuItem>;    
+    getOpcoesMenuMobile: () => Array<ISysMenuItem>;   
+    avatarNode: React.ReactNode; //para o avatar
 }
 
 const SysAppBarContext = createContext<ISysAppBarContext>({} as ISysAppBarContext);

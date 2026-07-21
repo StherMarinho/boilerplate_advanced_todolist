@@ -427,17 +427,42 @@ class UserProfileServerApi extends ProductServerBase<IUserProfile> {
 		const user: IUserProfile = await getUserServer();
 		if (
 			!docObj._id ||
-			(user && user._id !== docObj._id && user && user.roles && user.roles.indexOf('Administrador') === -1)
+			(user && user._id !== docObj._id && user.roles && user.roles.indexOf('Administrador') === -1)
 		) {
-			throw new Meteor.Error('Acesso negado', `Vocẽ não tem permissão para alterar esses dados`);
+			throw new Meteor.Error('Acesso negado', `Você não tem permissão para alterar esses dados`);
 		}
-
 		if (user && user.roles && user.roles.indexOf('Administrador') === -1) {
-			// prevent user change your self roles
 			if (docObj && docObj.roles) delete docObj.roles;
 		}
-
 		return await super.beforeUpdate(docObj, context);
+	}
+
+	async serverUpdate(docObj: IUserProfile, context: IContext) {
+		//console.log('[serverUpdate] avatarData entrada:', docObj.avatarData?.substring(0, 80));
+		// Captura ANTES do super (que chama beforeUpdate → save)
+		const meteorUserAntes = docObj._id
+			? await Meteor.users.findOneAsync({ _id: docObj._id })
+			: null;
+		const emailAntes = meteorUserAntes?.profile?.email;
+
+		const result = await super.serverUpdate(docObj, context);
+
+		// Sincroniza Meteor.users somente se o email mudou
+		if (docObj._id && docObj.email && emailAntes && emailAntes !== docObj.email) {
+			await Meteor.users.updateAsync(
+				{ _id: docObj._id },
+				{
+					$set: {
+						'profile.email': docObj.email,
+						'emails.0.address': docObj.email,
+						username: docObj.email,
+						'emails.0.verified': true,
+					}
+				}
+			);
+		}
+
+		return result;
 	}
 
 	async beforeRemove(docObj: IUserProfile, context: IContext) {

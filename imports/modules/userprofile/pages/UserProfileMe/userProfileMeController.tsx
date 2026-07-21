@@ -8,19 +8,19 @@ import AppLayoutContext, { IAppLayoutContext } from '/imports/app/appLayoutProvi
 import AuthContext, { IAuthContext } from '/imports/app/authProvider/authContext';
 import UserProfileMeView from './userProfileMeView';
 import { ISchema } from '/imports/typings/ISchema';
+import { Meteor } from 'meteor/meteor';
 
-// 10 avatares pré-definidos — arquivos em public/images/avatars/
 export const AVATAR_PRESETS = Array.from({ length: 10 }, (_, i) => ({
     id: `avatar${i + 1}`,
     url: `/images/avatars/avatar${i + 1}.png`,
     label: `Avatar ${i + 1}`,
 }));
-//tipo de seleção:letra,avatar e upload
+
 export type AvatarSelection =
     | { type: 'letter' }
     | { type: 'preset'; presetId: string; url: string }
     | { type: 'upload'; uploadUrl: string };
-//contexto
+
 interface IUserProfileMeContext {
     user: IUserProfile;
     loading: boolean;
@@ -37,26 +37,20 @@ interface IUserProfileMeContext {
 export const UserProfileMeContext = React.createContext<IUserProfileMeContext>(
     {} as IUserProfileMeContext
 );
-// Guarda tudo no campo `photo` (já existe no schema com isImage:true)
-// Formato: "preset:/images/avatars/avatar3.png" | base64 | ""
-function photoFromSelection(sel: AvatarSelection): string {
-    if(sel.type === 'preset'){
-        return `preset${sel.url}`;
-    }
-    if(sel.type === 'upload'){
-        return sel.uploadUrl;
-    }
-    return '';
-}
-// Converte o campo avatar salvo no banco → AvatarSelection local
+
 function avatarFromUser(user: IUserProfile): AvatarSelection {
-    if (!user?.avatar) return { type: 'letter' };
-    if (user.avatar.type === 'preset' && user.avatar.presetId) {
-        const preset = AVATAR_PRESETS.find(p => p.id === user.avatar!.presetId);
-        if (preset) return { type: 'preset', presetId: preset.id, url: preset.url };
-    }
-    if (user.avatar.type === 'upload' && user.avatar.uploadUrl) {
-        return { type: 'upload', uploadUrl: user.avatar.uploadUrl };
+    if (!user?.avatarData) return { type: 'letter' };
+    try {
+        const parsed = JSON.parse(user.avatarData);
+        if (parsed.type === 'preset' && parsed.presetId) {
+            const preset = AVATAR_PRESETS.find(p => p.id === parsed.presetId);
+            if (preset) return { type: 'preset', presetId: preset.id, url: preset.url };
+        }
+        if (parsed.type === 'upload' && parsed.uploadUrl) {
+            return { type: 'upload', uploadUrl: parsed.uploadUrl };
+        }
+    } catch {
+        return { type: 'letter' };
     }
     return { type: 'letter' };
 }
@@ -68,82 +62,96 @@ const UserProfileMeController: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [uploadingFile, setUploadingFile] = useState(false);
     const [avatarSelection, setAvatarSelection] = useState<AvatarSelection>({ type: 'letter' });
+    // Ref espelha o state — evita closure stale no onSubmit
+    const avatarSelectionRef = useRef<AvatarSelection>({ type: 'letter' });
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const avatarInitialized = useRef(false);
+    const lastInitializedUserId = useRef<string | undefined>(undefined);
 
     const { user, trackerLoading } = useTracker(() => {
-        const subHandle = userprofileApi.subscribe('userProfileDetail', { _id: authUser?._id });
+        if (!authUser?._id) return { user: {} as IUserProfile, trackerLoading: false };
+        const subHandle = userprofileApi.subscribe('userProfileDetail', { _id: authUser._id });
         const user = subHandle?.ready()
-            ? (userprofileApi.findOne({ _id: authUser?._id }) as IUserProfile)
+            ? (userprofileApi.findOne({ _id: authUser._id }) as IUserProfile)
             : ({} as IUserProfile);
-        return { user, trackerLoading: !!subHandle && !subHandle?.ready() };
+        return { user, trackerLoading: !subHandle?.ready() };
     }, [authUser?._id]);
 
-    // Inicializa avatarSelection com o valor do banco, apenas uma vez
+    // Mantém ref e state sempre sincronizados
+    const updateAvatarSelection = useCallback((sel: AvatarSelection) => {
+        avatarSelectionRef.current = sel;
+        setAvatarSelection(sel);
+    }, []);
+
+    // Inicializa avatarSelection com o valor do banco, apenas uma vez por usuário
     useTracker(() => {
-        if (user?._id && !avatarInitialized.current) {
-            avatarInitialized.current = true;
-            setAvatarSelection(avatarFromUser(user));
+        if (user?._id && lastInitializedUserId.current !== user._id) {
+            lastInitializedUserId.current = user._id;
+            updateAvatarSelection(avatarFromUser(user));
         }
     }, [user]);
 
-    // Converte AvatarSelection → campo avatar para salvar no banco
     const onSubmit = useCallback((doc: IUserProfile) => {
         setLoading(true);
-        // Salva avatar no campo `photo` que já existe no schema
-        const docFinal: IUserProfile = {
-            ...doc,
-            photo: photoFromSelection(avatarSelection)
-        };
+
+        const emailChanged = doc.email !== user?.email;
+
+        // Lê do ref — nunca fica stale independente de quando onSubmit foi criado
+        const currentSelection = avatarSelectionRef.current;
+        let avatarData = '';
+        if (currentSelection.type === 'preset') {
+            avatarData = JSON.stringify({ type: 'preset', presetId: currentSelection.presetId });
+        } else if (currentSelection.type === 'upload') {
+            avatarData = JSON.stringify({ type: 'upload', uploadUrl: currentSelection.uploadUrl });
+        }
+
+        const docFinal: IUserProfile = { ...doc, avatarData };
+
         userprofileApi['upsert'](docFinal, (e: IMeteorError) => {
             setLoading(false);
             if (!e) {
                 showNotification({ type: 'success', message: 'Perfil atualizado com sucesso!' });
-                navigate('/');
+                if (emailChanged) {
+                    Meteor.logout(() => navigate('/signin'));
+                } else {
+                    navigate('/');
+                }
             } else {
                 showNotification({ type: 'error', message: `Erro ao atualizar perfil: ${e.reason}` });
             }
         });
-    }, [avatarSelection]);
+    // avatarSelection removido das deps — lido via ref
+    }, [user?.email, showNotification, navigate]);
 
     const onCancel = useCallback(() => navigate('/'), [navigate]);
 
-    // Upload de arquivo via attachmentsCollection
     const onFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
 
-        // Pré-visualização imediata com URL local
-        const localUrl = URL.createObjectURL(file);
-        setAvatarSelection({ type: 'upload', uploadUrl: localUrl });
+        if (file.size > 1024 * 1024) {
+            showNotification({ type: 'warning', message: 'A imagem deve ter no máximo 1MB.' });
+            return;
+        }
 
-        // Upload real para o servidor via attachmentsCollection
         setUploadingFile(true);
-        import('/imports/api/attachmentsCollection').then(({ attachmentsCollection }) => {
-            attachmentsCollection.insert(
-                {
-                    file,
-                    fileName: `avatar_${authUser?._id}_${Date.now()}`,
-                    meta: { userId: authUser?._id, purpose: 'avatar' },
-                    isBase64: false,
-                    allowWebWorkers: true,
-                },
-                false
-            )
-            .on('uploaded', (error: any, fileObj: any) => {
-                setUploadingFile(false);
-                if (error) {
-                    showNotification({ type: 'error', message: 'Erro ao fazer upload da imagem.' });
-                    return;
-                }
-                const uploadUrl = attachmentsCollection.link(fileObj);
-                setAvatarSelection({ type: 'upload', uploadUrl });
-            });
-        });
-    }, [authUser?._id]);
+        const reader = new FileReader();
 
-    const { username, email } = userprofileApi.getSchema();
-    const schemaReduzido = { username, email };
+        reader.onloadend = () => {
+            const base64 = reader.result as string;
+            updateAvatarSelection({ type: 'upload', uploadUrl: base64 });
+            setUploadingFile(false);
+        };
+
+        reader.onerror = () => {
+            setUploadingFile(false);
+            showNotification({ type: 'error', message: 'Erro ao ler a imagem.' });
+        };
+
+        reader.readAsDataURL(file);
+    }, [showNotification, updateAvatarSelection]);
+
+    const { username, email, avatarData } = userprofileApi.getSchema();
+    const schemaReduzido = { username, email, avatarData };
 
     return (
         <UserProfileMeContext.Provider
@@ -154,7 +162,7 @@ const UserProfileMeController: React.FC = () => {
                 onSubmit,
                 onCancel,
                 avatarSelection,
-                setAvatarSelection,
+                setAvatarSelection: updateAvatarSelection,
                 fileInputRef,
                 onFileChange,
                 uploadingFile,

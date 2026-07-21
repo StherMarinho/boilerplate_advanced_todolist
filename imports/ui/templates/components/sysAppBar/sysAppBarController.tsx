@@ -10,7 +10,11 @@ import sysRoutes from '/imports/app/routes/routes';
 import { hasValue } from '/imports/libs/hasValue';
 import { IAppMenu } from '/imports/modules/modulesTypings';
 import SysAvatar from '/imports/ui/components/sysAvatar/sysAvatar';
-
+import { AVATAR_PRESETS } from '/imports/modules/userprofile/pages/UserProfileMe/userProfileMeController';
+import { Avatar } from '@mui/material';
+import { useTracker } from 'meteor/react-meteor-data';
+import { userprofileApi } from '/imports/modules/userprofile/api/userProfileApi';
+import { IUserProfile } from '/imports/modules/userprofile/api/userProfileSch';
 interface ISysAppBarController {
     logo?: ReactNode;
     menuOptions?: Array<(IAppMenu | null)>;
@@ -26,6 +30,33 @@ const SysAppBar: React.FC<ISysAppBarController> = ({
     const navigate = useNavigate();
     const menuPerfilRef = useRef<ISysMenuRef>(null);
     const menuMobileRef = useRef<ISysMenuRef>(null);
+
+    const { userProfile } = useTracker(() => {
+        const subHandle = userprofileApi.subscribe('userProfileDetail', {_id: user?._id});
+        const userProfile = subHandle?.ready()
+            ? (userprofileApi.findOne({ _id: user?._id }) as IUserProfile)
+            : null
+        return { userProfile };
+    }, [user?._id]);
+
+    const getAvatarNode = useCallback(() => {
+    const avatarData = userProfile?.avatarData;
+    if (!avatarData) return <SysAvatar name={userProfile?.username ?? user?.username} />;
+
+    try {
+        const parsed = JSON.parse(avatarData);
+        if (parsed.type === 'preset' && parsed.presetId) {
+            const preset = AVATAR_PRESETS.find(p => p.id === parsed.presetId);
+            if (preset) return <Avatar src={preset.url} sx={{ width: 32, height: 32 }} />;
+        }
+        if (parsed.type === 'upload' && parsed.uploadUrl) {
+            return <Avatar src={parsed.uploadUrl} sx={{ width: 32, height: 32 }} />;
+        }
+    } catch {
+        // fallback
+    }
+    return <SysAvatar name={userProfile?.username ?? user?.username} />;
+}, [userProfile, user]);
 
     const onClickLogo = useCallback((): void => navigate('/'), [navigate]);
     
@@ -47,8 +78,8 @@ const SysAppBar: React.FC<ISysAppBarController> = ({
             // onClick: () => showUserProfileDetailControllerModal(showModal, {}),
             onClick: () => navigate('/userprofile/me'),
             otherProps: {
-                label: user?.username || '-',
-                startIcon: <SysAvatar name={user?.username} />
+                label: userProfile?.username ?? user?.username ?? '-',
+                startIcon: getAvatarNode(),
             }
         },
         {
@@ -56,7 +87,7 @@ const SysAppBar: React.FC<ISysAppBarController> = ({
             onClick: onLogout,
             otherProps: { label: 'Sair', startIcon: (<SysIcon name='logout'/>)}
         }
-    ]), [user, showModal, onLogout]);
+    ]), [userProfile, getAvatarNode, onLogout]);
 
     const getOpcoesMenuMobile = useCallback((): Array<ISysMenuItem> => menuOptions.map((option) => {
         const verificaUsuarioLogadoERotaProtegida = !isLoggedIn && sysRoutes.checkIfRouteIsProtected(option?.path || '');
@@ -81,7 +112,8 @@ const SysAppBar: React.FC<ISysAppBarController> = ({
         abrirMenuPerfil,
         abrirMenuMobile,
         getOpcoesMenuDeUsuario,
-        getOpcoesMenuMobile
+        getOpcoesMenuMobile,
+        avatarNode: getAvatarNode(),
     };
 
     return (

@@ -7,7 +7,6 @@ import TextField from '/imports/ui/components/SimpleFormFields/TextField/TextFie
 import Button from '@mui/material/Button';
 import SimpleForm from '/imports/ui/components/SimpleForm/SimpleForm';
 
-
 import { IDefaultContainerProps } from '/imports/typings/BoilerplateDefaultTypings';
 import CircularProgress from '@mui/material/CircularProgress';
 import Box from '@mui/material/Box';
@@ -18,7 +17,6 @@ import { useNavigate } from 'react-router-dom';
 import { sysSizing } from '/imports/ui/materialui/styles';
 import SysIcon from '/imports/ui/components/sysIcon/sysIcon';
 import AppLayoutContext from '/imports/app/appLayoutProvider/appLayoutContext';
-
 
 export const PasswordRecovery = (props: IDefaultContainerProps) => {
 	const [loading, setLoading] = React.useState<boolean>(false);
@@ -91,15 +89,17 @@ export const PasswordRecovery = (props: IDefaultContainerProps) => {
 
 				<FormContainer>
 					<Typography variant="h5" color={(theme) => theme.palette.sysText?.title}>
-						{!msg ? 'Esqueceu sua senha?' : 'Agora é só aguardar!'}
+						{!msg ? 'Esqueceu sua senha?' : 'Siga os passos:'}
 					</Typography>
 
 					<Typography variant="body1" color={(theme) => theme.palette.sysText?.body} sx={{ textAlign: 'center' }}>
 						{!msg
 							? 'Confirme seu e-mail abaixo para receber um link de redefinição da sua senha'
-							: 'Caso o e-mail informado esteja cadastrado no sistema, enviaremos um link para a redefinição de sua senha'}
+							: 'Email enviado!'}
 					</Typography>
-					<SimpleForm schema={schema} onSubmit={handleSubmit} styles={{ display: !msg ? 'block' : 'none' }}>
+					{!msg ? (
+					// formulário existente,sem mudança
+					<SimpleForm schema={schema} onSubmit={handleSubmit} styles={{ display: 'block' }}>
 						<FormWrapper>
 							<TextField
 								label="Email"
@@ -115,23 +115,77 @@ export const PasswordRecovery = (props: IDefaultContainerProps) => {
 									onClick={() => navigate('/')}
 									variant="outlined"
 									color="primary"
-									id="cancelar"
 									disabled={loading}
-									startIcon={<SysIcon name={'close'} />}
-									sx={{ transition: 'all 0.3s ease' }}>
-									{loading ? <CircularProgress size={24} /> : 'Cancelar'}
+									startIcon={<SysIcon name={'close'} />}>
+									Cancelar
 								</Button>
 								<Button
 									variant="contained"
 									color="primary"
 									id="submit"
 									startIcon={<SysIcon name={'check'} />}
-									sx={{ transition: 'all 0.3s ease', display: loading ? 'none' : 'flex' }}>
+									sx={{ display: loading ? 'none' : 'flex' }}>
 									{loading ? <CircularProgress size={24} /> : 'Confirmar'}
 								</Button>
 							</Box>
 						</FormWrapper>
 					</SimpleForm>
+				) : (
+					// Card explicativo após o envio
+					<Box sx={{
+						display: 'flex',
+						flexDirection: 'column',
+						gap: 2,
+						width: '100%',
+						p: 2,
+						borderRadius: 2,
+						border: '1px solid',
+						borderColor: 'divider',
+						bgcolor: 'background.paper'
+					}}>
+						<Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+							<SysIcon name="markEmailRead" sx={{ color: 'success.main', fontSize: 28 }} />
+							<Typography variant="subtitle1" fontWeight={600}>
+								Siga os passos:
+							</Typography>
+						</Box>
+
+
+						{[
+							{ step: '1', text: 'Acesse o SMTPBucket para visualizar o email enviado' },
+							{ step: '2', text: 'Pesquise pelo seu endereço de email na caixa de busca' },
+							{ step: '3', text: 'Abra o email de recuperação de senha' },
+							{ step: '4', text: 'Clique no link dentro do email para redefinir sua senha' },
+						].map(({ step, text }) => (
+							<Box key={step} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+								<Box sx={{
+									width: 24, height: 24,
+									borderRadius: '50%',
+									bgcolor: 'primary.main',
+									color: 'primary.contrastText',
+									display: 'flex', alignItems: 'center', justifyContent: 'center',
+									fontSize: 12, fontWeight: 700, flexShrink: 0
+								}}>
+									{step}
+								</Box>
+								<Typography variant="body2" sx={{ pt: 0.3 }}>{text}</Typography>
+							</Box>
+						))}
+
+
+						<Button
+							variant="contained"
+							color="primary"
+							href="https://smtpbucket.com"
+							target="_blank"
+							endIcon={<SysIcon name="openInNew" />}
+							sx={{ mt: 1 }}>
+							Abrir SMTPBucket
+						</Button>
+
+					</Box>
+				)}
+
 					<Button
 						onClick={() => navigate('/')}
 						variant="contained"
