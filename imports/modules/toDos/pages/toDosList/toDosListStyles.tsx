@@ -68,6 +68,7 @@ const ToDosListStyles: IToDosListStyles = {
         borderRadius: sysSizing.radiusMd,
         border: `1px solid ${theme.palette.divider}`,
         overflow: 'hidden',
+        marginTop: theme.spacing(2),
         backgroundColor: theme.palette.background.paper
     })),
 
@@ -124,7 +125,7 @@ const ToDosListStyles: IToDosListStyles = {
     })),
 
     // Ações visíveis no desktop (edit + delete + checkbox)
-    // Ocultas em mobile — lá o menu 3 pontos substitui
+    // Ocultas em mobile (menu 3 pontos)
     DesktopActions: styled(Box)(({ theme }) => ({
         display: 'flex',
         flexDirection: 'row',

@@ -3,6 +3,7 @@ import { IDefaultContainerProps } from '../../typings/BoilerplateDefaultTypings'
 import { useParams } from 'react-router-dom';
 import ToDosListController from './pages/toDosList/toDosListController';
 import ToDosDetailController from './pages/toDosDetail/toDosDetailController';
+import ToDosTeamController from './pages/toDosTeam/toDosTeamController';
 
 export interface IToDosModuleContext {
     state?: string;

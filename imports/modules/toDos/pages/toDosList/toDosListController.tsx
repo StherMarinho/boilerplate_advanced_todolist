@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useState, useRef } from 'react';
 import { nanoid } from 'nanoid';
 import { useNavigate } from 'react-router-dom';
 import { useTracker } from 'meteor/react-meteor-data';
@@ -24,7 +24,7 @@ export interface IToDosListControllerContext {
     onDonePageChange: (p: number) => void;
     loading: boolean;
     pageSize: number;
-    onSearchChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+    onSearchChange: (eventOrValue: React.ChangeEvent<HTMLInputElement> | string) => void;
     currentUserId: string | undefined;
 }
 
@@ -37,13 +37,13 @@ const ToDosListController = () => {
     const sysLayoutContext = useContext<IAppLayoutContext>(AppLayoutContext);
     const { user } = useContext<IAuthContext>(AuthContext);
 
-    const [searchFilter, setSearchFilter] = React.useState<object>({});
+    const [searchFilter, setSearchFilter] = React.useState<{ searchText?: string }>({});
     const [pendingPage, setPendingPage]   = React.useState(1);
     const [donePage, setDonePage]         = React.useState(1);
     const [pendingTotal, setPendingTotal] = useState(0);
     const [doneTotal, setDoneTotal]       = useState(0);
 
-    // Busca contagens via Method — simples, confiável, sem depender do contador automático
+    // Busca contagens via Method, sem depender do contador automático
     const fetchCounts = useCallback((filter: object) => {
         toDosApi.callMethod('countPending', filter, (err: any, count: number) => {
             if (!err) setPendingTotal(count ?? 0);
@@ -99,7 +99,7 @@ const ToDosListController = () => {
                 return;
             }
             sysLayoutContext.showNotification({ message: result?.message ?? 'Tarefa excluída com sucesso!' });
-            fetchCounts(searchFilter); // ← atualiza contagem após deletar
+            fetchCounts(searchFilter); // atualiza contagem após deletar
         });
     }, [searchFilter]);
 
@@ -110,21 +110,26 @@ const ToDosListController = () => {
                 return;
             }
             sysLayoutContext.showNotification({ message: result?.message ?? 'Tarefa atualizada com sucesso!' });
-            fetchCounts(searchFilter); // ← atualiza contagem após toggle
+            fetchCounts(searchFilter); // atualiza contagem após toggle
         });
     }, [searchFilter]);
 
-    const onSearchChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-        const { value } = event.target;
-        const t = setTimeout(() => {
-            const newFilter = value.trim()
-                ? { title: { $regex: value.trim(), $options: 'i' } }
-                : {};
-            setSearchFilter(newFilter);
+    const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const onSearchChange = useCallback((eventOrValue: React.ChangeEvent<HTMLInputElement> | string) => {
+        const value = typeof eventOrValue === 'string'
+            ? eventOrValue
+            : eventOrValue?.target?.value ?? '';
+
+        console.log('[onSearchChange] valor recebido:', value);
+
+        if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+        searchTimerRef.current = setTimeout(() => {
+            console.log('[onSearchChange] setSearchFilter:', value.trim());
+            setSearchFilter(value.trim() ? { searchText: value.trim() } : {});
             setPendingPage(1);
             setDonePage(1);
-        }, 1000);
-        return () => clearTimeout(t);
+        }, 600);
     }, []);
 
     const providerValues: IToDosListControllerContext = useMemo(() => ({

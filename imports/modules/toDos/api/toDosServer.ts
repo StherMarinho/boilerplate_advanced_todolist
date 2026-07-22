@@ -33,64 +33,65 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
         // Tarefas NÃO concluídas do usuário (com paginação)
         this.addTransformedPublication(
             'toDosListPending',
-            async (filter = {}, options: { sort?: Record<string, 1 | -1>; limit?: number; skip?: number } = {}) => {
+            async (
+                filter: { searchText?: string } = {},
+                options: { sort?: Record<string, 1 | -1>; limit?: number; skip?: number } = {}
+            ) => {
                 const user = await getUserServer();
                 const userId = user?._id;
                 if (!userId) return this.collectionInstance.find({ _id: 'none' });
 
-                // Se limit for muito alto, é chamada do contador — ignorar skip
                 const isCounterCall = (options?.limit ?? 0) > 100;
 
+                // Monta o filtro de texto no servidor — $regex não trafega bem via DDP
+                const textFilter = filter.searchText?.trim()
+                    ? { description: { $regex: filter.searchText.trim(), $options: 'i' } }
+                    : {};
+
                 return this.defaultListCollectionPublication(
-                    { ...filter, createdby: userId, status: { $ne: 'concluida' } },
+                    { ...textFilter, createdby: userId, status: { $ne: 'concluida' } },
                     {
                         sort: options?.sort ?? { createdat: -1 },
-                        limit: options?.limit ?? 4, // não passa skip quando for chamada do contador
+                        limit: options?.limit ?? 4,
                         ...(!isCounterCall && options?.skip !== undefined ? { skip: options.skip } : {}),
                         projection: {
-                            title: 1, 
-                            description: 1, 
-                            priority: 1,
-                            status: 1, 
-                            isPersonal: 1, 
-                            completed: 1,
-                            completedAt: 1, 
-                            createdat: 1, 
-                            createdby: 1
+                            title: 1, description: 1, priority: 1,
+                            status: 1, isPersonal: 1, completed: 1,
+                            completedAt: 1, createdat: 1, createdby: 1
                         }
                     }
                 );
             },
             transformWithCreatedByName
         );
-        
 
         // Concluídas 
         this.addTransformedPublication(
             'toDosListDone',
-            async (filter = {}, options: { sort?: Record<string, 1 | -1>; limit?: number; skip?: number } = {}) => {
+            async (
+                filter: { searchText?: string } = {},
+                options: { sort?: Record<string, 1 | -1>; limit?: number; skip?: number } = {}
+            ) => {
                 const user = await getUserServer();
                 const userId = user?._id;
                 if (!userId) return this.collectionInstance.find({ _id: 'none' });
 
                 const isCounterCall = (options?.limit ?? 0) > 100;
 
+                const textFilter = filter.searchText?.trim()
+                    ? { description: { $regex: filter.searchText.trim(), $options: 'i' } }
+                    : {};
+
                 return this.defaultListCollectionPublication(
-                    { ...filter, createdby: userId, status: 'concluida' },
+                    { ...textFilter, createdby: userId, status: 'concluida' },
                     {
                         sort: options?.sort ?? { completedAt: -1 },
                         limit: options?.limit ?? 4,
                         ...(!isCounterCall && options?.skip !== undefined ? { skip: options.skip } : {}),
                         projection: {
-                            title: 1, 
-                            description: 1, 
-                            priority: 1,
-                            status: 1, 
-                            isPersonal: 1, 
-                            completed: 1,
-                            completedAt: 1, 
-                            createdat: 1, 
-                            createdby: 1
+                            title: 1, description: 1, priority: 1,
+                            status: 1, isPersonal: 1, completed: 1,
+                            completedAt: 1, createdat: 1, createdby: 1
                         }
                     }
                 );
@@ -150,26 +151,33 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
         this.registerMethod('toggleStatus', this.toggleStatus.bind(this));
         this.registerMethod('countPending', this.countPending.bind(this));
         this.registerMethod('countDone', this.countDone.bind(this));
-
     }
     
-    private async countPending(filter: object = {}, context: IContext) {
+    private async countPending(filter: { searchText?: string } = {}, context: IContext) {
         const userId = context.user?._id;
         if (!userId) return 0;
 
+        const textFilter = filter.searchText?.trim()
+            ? { description: { $regex: filter.searchText.trim(), $options: 'i' } }
+            : {};
+
         return await this.getCollectionInstance().find({
-            ...filter,
+            ...textFilter,
             createdby: userId,
             status: { $ne: 'concluida' }
         }).countAsync();
     }
 
-    private async countDone(filter: object = {}, context: IContext) {
+    private async countDone(filter: { searchText?: string } = {}, context: IContext) {
         const userId = context.user?._id;
         if (!userId) return 0;
 
+        const textFilter = filter.searchText?.trim()
+            ? { description: { $regex: filter.searchText.trim(), $options: 'i' } }
+            : {};
+
         return await this.getCollectionInstance().find({
-            ...filter,
+            ...textFilter,
             createdby: userId,
             status: 'concluida'
         }).countAsync();
