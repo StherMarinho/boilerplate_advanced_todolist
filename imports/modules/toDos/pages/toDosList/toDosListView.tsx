@@ -32,9 +32,9 @@ interface IStatusIconConfig {
 }
 
 const statusIconConfig: Record<string, IStatusIconConfig> = {
-    nao_concluida: { name: 'description',      color: 'text.disabled'  },
-    em_andamento:  { name: 'historyToggleOff', color: 'warning.main'   },
-    concluida:     { name: 'checkCircle',       color: 'success.main'   }
+    nao_concluida: { name: 'description', color: 'text.disabled' },
+    em_andamento:  { name: 'historyToggleOff', color: 'warning.main' },
+    concluida:     { name: 'checkCircle', color: 'success.main'   }
 };
 
 const getStatusIcon = (status?: ToDoStatus, completed?: boolean): IStatusIconConfig => {

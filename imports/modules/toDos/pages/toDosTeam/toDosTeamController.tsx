@@ -85,5 +85,54 @@ const ToDosTeamController: React.FC = () => {
         }
     },[loading, searchFilter]);
 
-    
-}
+    const onToggleStatus = useCallback((doc: IToDos) => {
+            toDosApi.callMethod('toggleStatus', { docId: doc._id, currentStatus: doc.status }, (err: any, result: any) => {
+                if (err) {
+                    sysLayoutContext.showNotification({ message: err.reason ?? 'Erro ao atualizar tarefa.', type: 'error' });
+                    return;
+                }
+                sysLayoutContext.showNotification({ message: result?.message ?? 'Tarefa atualizada com sucesso!' });
+                fetchCounts(searchFilter); // atualiza contagem após toggle
+            });
+    }, [searchFilter]);
+
+    const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const onSearchChange = useCallback((eventOrValue: React.ChangeEvent<HTMLInputElement> | string) => {
+        const value = typeof eventOrValue === 'string'
+            ? eventOrValue
+            : eventOrValue?.target?.value ?? '';
+
+        if(searchTimerRef.current){
+            clearTimeout(searchTimerRef.current);
+        }
+        searchTimerRef.current = setTimeout(() => {
+            setSearchFilter(value.trim() ? {searchText: value.trim() } : {});
+            setPendingPage(1);
+            setDonePage(1);
+        },600);
+    }, []);
+
+    const providerValues: IToDosTeamControllerContext = useMemo(() => ({
+        onToggleStatus,
+        pendingList,
+        pendingTotal,
+        pendingPage,
+        onPendingPageChange: setPendingPage,
+        doneList,
+        doneTotal,
+        donePage,
+        onDonePageChange: setDonePage,
+        loading,
+        pageSize: PAGESIZE,
+        onSearchChange,
+        currentUserId: user?._id,
+    }), [pendingList, pendingTotal, pendingPage, doneList, doneTotal, donePage, loading, user?._id]);
+
+    return (
+        <ToDosTeamControllerContext.Provider value={providerValues}>
+            <ToDosTeamView/>
+        </ToDosTeamControllerContext.Provider>
+    );
+};
+export default ToDosTeamController;
