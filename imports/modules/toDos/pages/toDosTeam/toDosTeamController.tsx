@@ -10,6 +10,7 @@ import AuthContext, { IAuthContext } from '/imports/app/authProvider/authContext
 const PAGESIZE = 4;
 
 export interface IToDosTeamControllerContext {
+    onDeleteButtonClick: (doc: IToDos) => void;
     onToggleStatus: (doc: IToDos) => void;
     pendingList: IToDos[];
     pendingTotal: number;
@@ -85,6 +86,17 @@ const ToDosTeamController: React.FC = () => {
         }
     },[loading, searchFilter]);
 
+    const onDeleteButtonClick = useCallback((doc: IToDos) => {
+        toDosApi.remove(doc, (err: any, result: any) => {
+            if(err){
+                sysLayoutContext.showNotification({message: err.reason ?? 'Erro ao excluir tarefa.', type: 'error'});
+                return;
+            }
+            sysLayoutContext.showNotification({message: result?.message ?? 'Tarefa excluída com sucesso!'});
+            fetchCounts(searchFilter);
+        });
+    }, [searchFilter]);
+
     const onToggleStatus = useCallback((doc: IToDos) => {
             toDosApi.callMethod('toggleStatus', { docId: doc._id, currentStatus: doc.status }, (err: any, result: any) => {
                 if (err) {
@@ -114,6 +126,7 @@ const ToDosTeamController: React.FC = () => {
     }, []);
 
     const providerValues: IToDosTeamControllerContext = useMemo(() => ({
+        onDeleteButtonClick,
         onToggleStatus,
         pendingList,
         pendingTotal,

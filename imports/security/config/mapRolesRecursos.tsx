@@ -21,9 +21,10 @@ const _mapRolesRecursos: MapRolesRecursos = {
         ..._getAllValues(Aniversario),
         ..._getAllValues(ToDos),
         Usuarios.USUARIO_UPDATE,
-        Usuarios.USUARIO_VIEW,
+        //Usuarios.USUARIO_VIEW,
     ],
     [RoleType.ADMINISTRADOR]: [
+        Usuarios.USUARIO_VIEW,
         Usuarios.USUARIO_CREATE,
         Usuarios.USUARIO_REMOVE,
     ],

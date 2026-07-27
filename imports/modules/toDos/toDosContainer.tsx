@@ -1,9 +1,8 @@
 import React from 'react';
 import { IDefaultContainerProps } from '../../typings/BoilerplateDefaultTypings';
 import { useParams } from 'react-router-dom';
-import ToDosListController from './pages/toDosList/toDosListController';
+import ToDosHubView from './pages/toDosHub/toDosHubView';
 import ToDosDetailController from './pages/toDosDetail/toDosDetailController';
-import ToDosTeamController from './pages/toDosTeam/toDosTeamController';
 
 export interface IToDosModuleContext {
     state?: string;
@@ -20,14 +19,14 @@ export default (props: IDefaultContainerProps) => {
     const validState = ['view', 'edit', 'create'];
 
     const renderPage = () => {
-        if (!state || !validState.includes(state)) return <ToDosListController />;
-        return <ToDosDetailController />;
+        if (state && validState.includes(state)) return <ToDosDetailController />;
+        return <ToDosHubView />;
     };
 
     const providerValue = { state, id };
 
     return (
-        <ToDosModuleContext.Provider value={providerValue}>
+        <ToDosModuleContext.Provider value={{ state, id }}>
             {renderPage()}
         </ToDosModuleContext.Provider>
     );

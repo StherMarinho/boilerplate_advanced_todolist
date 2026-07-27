@@ -19,7 +19,6 @@ import DeleteDialog from '../../../../ui/appComponents/showDialog/custom/deleteD
 import SysTextField from '../../../../ui/components/sysFormFields/sysTextField/sysTextField';
 import SysIcon from '../../../../ui/components/sysIcon/sysIcon';
 import { MaterialSymbolsIconsNames } from '../../../../ui/components/sysIcon/materialSymbolsIcons';
-import { SysFab } from '../../../../ui/components/sysFab/sysFab';
 import AppLayoutContext, { IAppLayoutContext } from '/imports/app/appLayoutProvider/appLayoutContext';
 import ToDosListStyles from '../toDosList/toDosListStyles';
 import { IToDos, ToDoStatus } from '../../api/toDosSch';
@@ -47,39 +46,37 @@ const isCompleted = (doc: IToDos) =>
     doc.status === 'concluida' || (!doc.status && doc.completed);
 
 interface IMobileMenuProps {
+    isOwner: boolean;
+    onView: () => void;
     onEdit: () => void;
     onDelete: () => void;
 }
 
-const MobileMenu: React.FC<IMobileMenuProps> = ({ onEdit, onDelete }) => {
+const MobileMenu: React.FC<IMobileMenuProps> = ({ isOwner, onView, onEdit, onDelete }) => {
     const [anchor, setAnchor] = useState<null | HTMLElement>(null);
-
     return (
         <>
-            <IconButton
-                size="small"
-                onClick={(e) => { e.stopPropagation(); setAnchor(e.currentTarget); }}
-                aria-label="mais opções"
-            >
+            <IconButton size="small" onClick={(e) => { e.stopPropagation(); setAnchor(e.currentTarget); }}>
                 <SysIcon name="moreVert" />
             </IconButton>
-            <Menu
-                anchorEl={anchor}
-                open={Boolean(anchor)}
-                onClose={() => setAnchor(null)}
-                onClick={(e) => e.stopPropagation()}
-            >
-                <MenuItem onClick={() => { setAnchor(null); onEdit(); }}>
-                    <SysIcon name="edit" sx={{ mr: 1, fontSize: 18 }} />
-                    Editar
-                </MenuItem>
-                <MenuItem
-                    onClick={() => { setAnchor(null); onDelete(); }}
-                    sx={{ color: 'error.main' }}
-                >
-                    <SysIcon name="delete" sx={{ mr: 1, fontSize: 18, color: 'error.main' }} />
-                    Excluir
-                </MenuItem>
+            <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)} onClick={(e) => e.stopPropagation()}>
+                {isOwner ? (
+                    <>
+                        <MenuItem onClick={() => { setAnchor(null); onEdit(); }}>
+                            <SysIcon name="edit" sx={{ mr: 1, fontSize: 18 }} />
+                            Editar
+                        </MenuItem>
+                        <MenuItem onClick={() => { setAnchor(null); onDelete(); }} sx={{ color: 'error.main' }}>
+                            <SysIcon name="delete" sx={{ mr: 1, fontSize: 18, color: 'error.main' }} />
+                            Excluir
+                        </MenuItem>
+                    </>
+                ) : (
+                    <MenuItem onClick={() => { setAnchor(null); onView(); }}>
+                        <SysIcon name="visibility" sx={{ mr: 1, fontSize: 18 }} />
+                        Visualizar
+                    </MenuItem>
+                )}
             </Menu>
         </>
     );
@@ -142,41 +139,33 @@ const ToDosTeamView = () => {
     const [selectedToDo, setSelectedToDo] = useState<IToDos | null>(null);
     const [drawerOpen, setDrawerOpen] = useState(false);
 
-    const handleOpenDrawer = (doc: IToDos) => {
-        setSelectedToDo(doc);
-        setDrawerOpen(true);
-    };
-    const handleCloseDrawer = () => {
-        setSelectedToDo(null);
-        setDrawerOpen(false);
-    };
-
     const { pendingList, pendingTotal, pendingPage, onPendingPageChange,
     doneList, doneTotal, donePage, onDonePageChange,
     loading, pageSize, currentUserId,
     onDeleteButtonClick, onToggleStatus, onSearchChange, } = controller;
     
     const totalPagesPending = Math.ceil(pendingTotal / pageSize);
-        const totalPagesDone    = Math.ceil(doneTotal    / pageSize);
+    const totalPagesDone    = Math.ceil(doneTotal    / pageSize);
     
-        const renderItem = (todo: IToDos) => {
-            const iconConfig = getStatusIcon(todo.status, todo.completed);
-            const done = isCompleted(todo);
-            const TitleComp = done ? TaskTitleDone : TaskTitle;
-            const isOwner = todo.createdby === controller.currentUserId;
+    const renderItem = (todo: IToDos) => {
+        const iconConfig = getStatusIcon(todo.status, todo.completed);
+        const done = isCompleted(todo);
+        const TitleComp = done ? TaskTitleDone : TaskTitle;
+        const isOwner = todo.createdby === currentUserId;
     
-            const handleEdit = () => navigate('/toDos/edit/' + todo._id);
-            const handleDelete = () => DeleteDialog({
-                showDialog: sysLayoutContext.showDialog,
-                closeDialog: sysLayoutContext.closeDialog,
-                title: 'Excluir tarefa',
-                message: `Deseja excluir "${todo.title}"?`,
-                onDeleteConfirm: () => onDeleteButtonClick(todo)
-            });
+        const handleView   = () => { setSelectedToDo(todo); setDrawerOpen(true); };
+        const handleEdit = () => navigate('/toDos/edit/' + todo._id);
+        const handleDelete = () => DeleteDialog({
+            showDialog: sysLayoutContext.showDialog,
+            closeDialog: sysLayoutContext.closeDialog,
+            title: 'Excluir tarefa',
+            message: `Deseja excluir "${todo.title}"?`,
+            onDeleteConfirm: () => onDeleteButtonClick(todo)
+        });
     
             return (
                 <ItemWrapper key={todo._id}>
-                    {/* Checkbox — visível sempre, à esquerda */}
+                    {/* Checkbox — só dono pode marcar */}
                     <Tooltip title={done ? 'Marcar como não concluída' : 'Marcar como concluída'}>
                         <Checkbox
                             checked={done}
@@ -189,11 +178,8 @@ const ToDosTeamView = () => {
                     </Tooltip>
     
                     {/* Área clicável — abre o Drawer */}
-                    <ItemContent onClick={() => handleOpenDrawer(todo)}>
-                        <SysIcon
-                            name={iconConfig.name}
-                            sx={{ color: iconConfig.color, fontSize: 22, flexShrink: 0 }}
-                        />
+                    <ItemContent onClick={handleView}>
+                        <SysIcon name={iconConfig.name} sx={{ color: iconConfig.color, fontSize: 22, flexShrink: 0 }} />
                         <ItemTextBlock>
                             <TitleComp>{todo.title}</TitleComp>
                             <TaskMeta>
@@ -205,26 +191,39 @@ const ToDosTeamView = () => {
                         </ItemTextBlock>
                     </ItemContent>
     
-                    {/* Desktop: só aparece para o dono */}
-                    {isOwner && ( // adicionar condicional
-                        <DesktopActions>
-                            <Tooltip title="Editar tarefa">
-                                <IconButton size="small" onClick={(e) => { e.stopPropagation(); handleEdit(); }}>
-                                    <SysIcon name="edit" />
+                    {/* Desktop: dono vê editar + deletar / não-dono vê olho */}
+                    <DesktopActions>
+                        {isOwner ? (
+                            <>
+                                <Tooltip title="Editar tarefa">
+                                    <IconButton size="small" onClick={(e) => { e.stopPropagation(); handleEdit(); }}>
+                                        <SysIcon name="edit" />
+                                    </IconButton>
+                                </Tooltip>
+                                <Tooltip title="Excluir tarefa">
+                                    <IconButton size="small" onClick={(e) => { e.stopPropagation(); handleDelete(); }} sx={{ color: 'error.main' }}>
+                                        <SysIcon name="delete" />
+                                    </IconButton>
+                                </Tooltip>
+                            </>
+                        ) : (
+                            <Tooltip title="Visualizar tarefa">
+                                <IconButton size="small" onClick={(e) => { e.stopPropagation(); handleView(); }}>
+                                    <SysIcon name="visibility" />
                                 </IconButton>
                             </Tooltip>
-                            <Tooltip title="Excluir tarefa">
-                                <IconButton size="small" onClick={(e) => { e.stopPropagation(); handleDelete(); }} sx={{ color: 'error.main' }}>
-                                    <SysIcon name="delete" />
-                                </IconButton>
-                            </Tooltip>
-                        </DesktopActions>
-                    )}
-    
-                    {/* Mobile: menu 3 pontos — só para o dono */}
-                    {isMobile && isOwner && ( //adicionar isOwner
+                        )}
+                    </DesktopActions>
+
+                    {/* Mobile: menu 3 pontos com opções condicionais */}
+                    {isMobile && (
                         <Box sx={{ flexShrink: 0, pr: 0.5 }}>
-                            <MobileMenu onEdit={handleEdit} onDelete={handleDelete} />
+                            <MobileMenu
+                                isOwner={isOwner}
+                                onView={handleView}
+                                onEdit={handleEdit}
+                                onDelete={handleDelete}
+                            />
                         </Box>
                     )}
                 </ItemWrapper>
@@ -233,8 +232,6 @@ const ToDosTeamView = () => {
     
         return (
             <Container>
-                <Typography variant="h5">Tarefas do Time</Typography>
-    
                 <SearchContainer>
                     <SysTextField
                         name="search-team"
@@ -304,10 +301,10 @@ const ToDosTeamView = () => {
                 {/* Drawer lateral (desktop) / tela cheia (mobile) */}
                 <ToDosDetailDrawer
                     open={drawerOpen}
-                    onClose={handleCloseDrawer}
+                    onClose={() => { setSelectedToDo(null); setDrawerOpen(false); }}
                     toDo={selectedToDo}
                     onEdit={() => {
-                        handleCloseDrawer();
+                        setDrawerOpen(false);
                         if (selectedToDo) navigate('/toDos/edit/' + selectedToDo._id);
                     }}
                 />

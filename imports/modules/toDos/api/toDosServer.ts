@@ -99,6 +99,69 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
             transformWithCreatedByName
         );
 
+        // Publicação tarefas do time
+        this.addTransformedPublication(
+            'toDosTeamPending',
+            async (
+                filter: { searchText?: string } = {},
+                options: { sort?: Record<string, 1 | -1>; limit?: number; skip?: number } = {}
+            ) => {
+                const user = await getUserServer();
+                if (!user?._id) return this.collectionInstance.find({ _id: 'none' });
+
+
+                const textFilter = filter.searchText?.trim()
+                    ? { title: { $regex: filter.searchText.trim(), $options: 'i' } }
+                    : {};
+
+
+                return this.defaultListCollectionPublication(
+                    { ...textFilter, isPersonal: { $ne: true }, status: { $ne: 'concluida' } },
+                    {
+                        sort: options?.sort ?? { createdat: -1 },
+                        limit: options?.limit ?? 4,
+                        ...(options?.skip !== undefined ? { skip: options.skip } : {}),
+                        projection: {
+                            title: 1, description: 1, priority: 1,
+                            status: 1, isPersonal: 1, completed: 1,
+                            completedAt: 1, createdat: 1, createdby: 1
+                        }
+                    }
+                );
+            },
+            transformWithCreatedByName
+        );
+
+        this.addTransformedPublication(
+            'toDosTeamDone',
+            async (
+                filter: { searchText?: string } = {},
+                options: { sort?: Record<string, 1 | -1>; limit?: number; skip?: number } = {}
+            ) => {
+                const user = await getUserServer();
+                if (!user?._id) return this.collectionInstance.find({ _id: 'none' });
+
+                const textFilter = filter.searchText?.trim()
+                    ? { title: { $regex: filter.searchText.trim(), $options: 'i' } }
+                    : {};
+
+                return this.defaultListCollectionPublication(
+                    { ...textFilter, isPersonal: { $ne: true }, status: 'concluida' },
+                    {
+                        sort: options?.sort ?? { completedAt: -1 },
+                        limit: options?.limit ?? 4,
+                        ...(options?.skip !== undefined ? { skip: options.skip } : {}),
+                        projection: {
+                            title: 1, description: 1, priority: 1,
+                            status: 1, isPersonal: 1, completed: 1,
+                            completedAt: 1, createdat: 1, createdby: 1
+                        }
+                    }
+                );
+            },
+            transformWithCreatedByName
+        );
+
         // Detalhe de uma tarefa específica
         this.addPublication('toDosDetail', (filter = {}) => {
             return this.defaultDetailCollectionPublication(filter, {
@@ -151,6 +214,8 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
         this.registerMethod('toggleStatus', this.toggleStatus.bind(this));
         this.registerMethod('countPending', this.countPending.bind(this));
         this.registerMethod('countDone', this.countDone.bind(this));
+        this.registerMethod('countTeamPending', this.countTeamPending.bind(this));
+        this.registerMethod('countTeamDone', this.countTeamDone.bind(this));
     }
     
     private async countPending(filter: { searchText?: string } = {}, context: IContext) {
@@ -182,6 +247,31 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
             status: 'concluida'
         }).countAsync();
     }
+
+    private async countTeamPending(filter: { searchText?: string } = {}, context: IContext) {
+        if (!context.user?._id) return 0;
+        const textFilter = filter.searchText?.trim()
+            ? { title: { $regex: filter.searchText.trim(), $options: 'i' } }
+            : {};
+        return await this.getCollectionInstance().find({
+            ...textFilter,
+            isPersonal: { $ne: true },
+            status: { $ne: 'concluida' }
+        }).countAsync();
+    }
+
+    private async countTeamDone(filter: { searchText?: string } = {}, context: IContext) {
+        if (!context.user?._id) return 0;
+        const textFilter = filter.searchText?.trim()
+            ? { title: { $regex: filter.searchText.trim(), $options: 'i' } }
+            : {};
+        return await this.getCollectionInstance().find({
+            ...textFilter,
+            isPersonal: { $ne: true },
+            status: 'concluida'
+        }).countAsync();
+    }
+
     //BMR-04: apenas o criador pode editar
     async beforeUpdate(docObj: IToDos, context: any) {
         const existing = await this.getCollectionInstance().findOneAsync({ _id: docObj._id });
