@@ -109,11 +109,9 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
                 const user = await getUserServer();
                 if (!user?._id) return this.collectionInstance.find({ _id: 'none' });
 
-
                 const textFilter = filter.searchText?.trim()
-                    ? { title: { $regex: filter.searchText.trim(), $options: 'i' } }
+                    ? { description: { $regex: filter.searchText.trim(), $options: 'i' } }
                     : {};
-
 
                 return this.defaultListCollectionPublication(
                     { ...textFilter, isPersonal: { $ne: true }, status: { $ne: ToDoStatusValues.CONCLUIDA } },
@@ -142,7 +140,7 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
                 if (!user?._id) return this.collectionInstance.find({ _id: 'none' });
 
                 const textFilter = filter.searchText?.trim()
-                    ? { title: { $regex: filter.searchText.trim(), $options: 'i' } }
+                    ? { description: { $regex: filter.searchText.trim(), $options: 'i' } }
                     : {};
 
                 return this.defaultListCollectionPublication(
@@ -251,7 +249,7 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
     private async countTeamPending(filter: { searchText?: string } = {}, context: IContext) {
         if (!context.user?._id) return 0;
         const textFilter = filter.searchText?.trim()
-            ? { title: { $regex: filter.searchText.trim(), $options: 'i' } }
+            ? { description: { $regex: filter.searchText.trim(), $options: 'i' } }
             : {};
         return await this.getCollectionInstance().find({
             ...textFilter,
@@ -263,7 +261,7 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
     private async countTeamDone(filter: { searchText?: string } = {}, context: IContext) {
         if (!context.user?._id) return 0;
         const textFilter = filter.searchText?.trim()
-            ? { title: { $regex: filter.searchText.trim(), $options: 'i' } }
+            ? { description: { $regex: filter.searchText.trim(), $options: 'i' } }
             : {};
         return await this.getCollectionInstance().find({
             ...textFilter,
