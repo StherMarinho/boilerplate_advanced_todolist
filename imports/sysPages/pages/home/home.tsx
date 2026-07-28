@@ -8,6 +8,7 @@ import HomeStyles from './homeStyle';
 //import HomeSectionComponents from "/imports/sysPages/pages/home/sections/componentTests";
 import { Meteor } from 'meteor/meteor';
 import { toDosApi } from '/imports/modules/toDos/api/toDosApi';
+import { ToDoStatusValues } from '/imports/modules/toDos/api/toDosSch';
 import SysIcon from '/imports/ui/components/sysIcon/sysIcon';
 import { MaterialSymbolsIconsNames } from '/imports/ui/components/sysIcon/materialSymbolsIcons';
 import { userprofileApi } from '/imports/modules/userprofile/api/userProfileApi';
@@ -20,14 +21,14 @@ interface IStatusConfig {
 }
 
 const statusConfig: Record<string, IStatusConfig > = {
-    nao_concluida: { label: 'Não Concluída',icon: 'description', color: 'default', iconColor: 'text.primary'},
-    em_andamento: { label: 'Em Andamento',icon: 'historyToggleOff', color: 'warning', iconColor: 'warning.main'},
-    concluida: { label: 'Concluída',icon: 'checkCircle', color: 'success', iconColor: 'success.main'}
+    [ToDoStatusValues.NAO_CONCLUIDA]: { label: 'Não Concluída', icon: 'description',      color: 'default', iconColor: 'text.primary'   },
+    [ToDoStatusValues.EM_ANDAMENTO]:  { label: 'Em Andamento',  icon: 'historyToggleOff', color: 'warning', iconColor: 'warning.main'   },
+    [ToDoStatusValues.CONCLUIDA]:     { label: 'Concluída',      icon: 'checkCircle',      color: 'success', iconColor: 'success.main'   },
 };
 // Renderiza um item de tarefa — reutilizado para o primeiro e os demais
 const TaskListItem: React.FC<{ task: any; divider?: boolean }> = ({ task, divider = true }) => {
-    const currentStatus = task.status ?? (task.completed ? 'concluida' : 'nao_concluida');
-    const info = statusConfig[currentStatus] ?? statusConfig.nao_concluida;
+    const currentStatus = task.status ?? (task.completed ? ToDoStatusValues.CONCLUIDA : ToDoStatusValues.NAO_CONCLUIDA);
+    const info = statusConfig[currentStatus] ?? statusConfig[ToDoStatusValues.NAO_CONCLUIDA];
 
     return (
         <ListItem
@@ -125,8 +126,8 @@ const Home: React.FC = () => {
                                     divider={remainingTasks.length > 0}
                                     secondaryAction={
                                         <Chip
-                                            label={statusConfig[firstTask.status ?? (firstTask.completed ? 'concluida' : 'nao_concluida')]?.label ?? 'Não Concluída'}
-                                            color={statusConfig[firstTask.status ?? (firstTask.completed ? 'concluida' : 'nao_concluida')]?.color ?? 'default'}
+                                            label={statusConfig[firstTask.status ?? (firstTask.completed ? 'Concluída' : 'Não Concluída')]?.label ?? 'Não Concluída'}
+                                            color={statusConfig[firstTask.status ?? (firstTask.completed ? 'Concluída' : 'Não Concluída')]?.color ?? 'default'}
                                             size="small"
                                         />
                                     }
@@ -157,8 +158,8 @@ const Home: React.FC = () => {
                                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
                                         <Avatar sx={{ bgcolor: 'transparent', border: '1px solid', borderColor: 'divider', flexShrink: 0 }}>
                                             <SysIcon
-                                                name={statusConfig[firstTask.status ?? (firstTask.completed ? 'concluida' : 'nao_concluida')]?.icon ?? 'description'}
-                                                sx={{ color: statusConfig[firstTask.status ?? (firstTask.completed ? 'concluida' : 'nao_concluida')]?.iconColor ?? 'text.disabled' }}
+                                                name={statusConfig[firstTask.status ?? (firstTask.completed ? 'Concluída' : 'Não Concluída')]?.icon ?? 'description'}
+                                                sx={{ color: statusConfig[firstTask.status ?? (firstTask.completed ? 'Concluída' : 'Não Concluída')]?.iconColor ?? 'text.disabled' }}
                                             />
                                         </Avatar>
                                         <Box sx={{ minWidth: 0 }}>

@@ -2,8 +2,20 @@ import { IDoc } from '../../../typings/IDoc';
 import { ISchema } from '../../../typings/ISchema';
 // endregion
 
-export type ToDoStatus = "nao_concluida" | "em_andamento" | "concluida";
-export type ToDoPriority = "baixa" | "media" | "alta";
+export const ToDoStatusValues = {
+    NAO_CONCLUIDA: 'Não Concluída',
+    EM_ANDAMENTO:  'Em Andamento',
+    CONCLUIDA:     'Concluída',
+} as const;
+
+export const ToDoPriorityValues = {
+    BAIXA: 'Baixa',
+    MEDIA: 'Média',
+    ALTA:  'Alta',
+} as const;
+
+export type ToDoStatus = typeof ToDoStatusValues[keyof typeof ToDoStatusValues];
+export type ToDoPriority = typeof ToDoPriorityValues[keyof typeof ToDoPriorityValues];
 
 export const toDosSch: ISchema<IToDos> = {
     title: {
@@ -21,23 +33,23 @@ export const toDosSch: ISchema<IToDos> = {
     priority: {
         type: String,
         label: 'Prioridade',
-        defaultValue: "baixa",
+        defaultValue: ToDoPriorityValues.BAIXA,
         optional: true,
         options: () => [
-            { value: "baixa", label: "Baixa" },
-            { value: "media", label: "Média" },
-            { value: "alta", label: "Alta" },
+            { value: ToDoPriorityValues.BAIXA, label: "Baixa" },
+            { value: ToDoPriorityValues.MEDIA, label: "Média" },
+            { value: ToDoPriorityValues.ALTA, label: "Alta" },
         ]
     },
     status: {
         type: String,
         label: 'Status',
-        defaultValue: 'nao_concluida',
+        defaultValue: ToDoStatusValues.NAO_CONCLUIDA,
         optional: true,
         options: () => [
-            { value: "nao_concluida", label: "Não Concluída" },
-            { value: "em_andamento", label: "Em Andamento" },
-            { value: "concluida", label: "Concluída" },
+            { value: ToDoStatusValues.NAO_CONCLUIDA, label: "Não Concluída" },
+            { value: ToDoStatusValues.EM_ANDAMENTO, label: "Em Andamento" },
+            { value: ToDoStatusValues.CONCLUIDA, label: "Concluída" },
         ]
     },
     isPersonal:{

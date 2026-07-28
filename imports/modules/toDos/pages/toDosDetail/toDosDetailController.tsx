@@ -1,7 +1,7 @@
 import React, { useCallback, useContext, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTracker } from 'meteor/react-meteor-data';
-import { IToDos } from '../../api/toDosSch';
+import { IToDos, ToDoStatusValues  } from '../../api/toDosSch';
 import { toDosApi } from '../../api/toDosApi';
 import { ToDosModuleContext } from '../../toDosContainer';
 import ToDosDetailView from './toDosDetailView';
@@ -51,7 +51,7 @@ const ToDosDetailController = () => {
                 const newDoc: Partial<IToDos> = {
                     ...formData,
                     _id: id,
-                    status:"nao_concluida",
+                    status:ToDoStatusValues.NAO_CONCLUIDA,
                     completed: false,
                     completedAt: null
                 };

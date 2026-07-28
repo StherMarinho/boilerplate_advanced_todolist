@@ -26,7 +26,7 @@ export default (props: IDefaultContainerProps) => {
     const providerValue = { state, id };
 
     return (
-        <ToDosModuleContext.Provider value={{ state, id }}>
+        <ToDosModuleContext.Provider value={providerValue}>
             {renderPage()}
         </ToDosModuleContext.Provider>
     );

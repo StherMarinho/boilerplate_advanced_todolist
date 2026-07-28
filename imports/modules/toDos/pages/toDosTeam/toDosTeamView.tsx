@@ -21,7 +21,7 @@ import SysIcon from '../../../../ui/components/sysIcon/sysIcon';
 import { MaterialSymbolsIconsNames } from '../../../../ui/components/sysIcon/materialSymbolsIcons';
 import AppLayoutContext, { IAppLayoutContext } from '/imports/app/appLayoutProvider/appLayoutContext';
 import ToDosListStyles from '../toDosList/toDosListStyles';
-import { IToDos, ToDoStatus } from '../../api/toDosSch';
+import { IToDos, ToDoStatus, ToDoStatusValues } from '../../api/toDosSch';
 import ToDosDetailDrawer from '../toDosDetail/toDosDetailDrawer';
 
 interface IStatusIconConfig {
@@ -30,20 +30,22 @@ interface IStatusIconConfig {
 }
 
 const statusIconConfig: Record<string,IStatusIconConfig> = {
-    nao_concluida: { name: 'description', color: 'text.disabled' },
-    em_andamento: { name: 'historyToggleOff', color: 'warning.main' },
-    concluida: { name: 'checkCircle', color: 'success.main' }
+    [ToDoStatusValues.NAO_CONCLUIDA]: { name: 'description', color: 'text.disabled' },
+    [ToDoStatusValues.EM_ANDAMENTO]:  { name: 'historyToggleOff', color: 'warning.main' },
+    [ToDoStatusValues.CONCLUIDA]: { name: 'checkCircle', color: 'success.main'   }
 };
 
 const getStatusIcon = (status?: ToDoStatus, completed?: boolean): IStatusIconConfig => {
     if (status){ 
-        return statusIconConfig[status] ?? statusIconConfig.nao_concluida;
+        return statusIconConfig[status] ?? statusIconConfig[ToDoStatusValues.NAO_CONCLUIDA];
     }
-    return completed ? statusIconConfig.concluida : statusIconConfig.nao_concluida;
+    return completed 
+        ? statusIconConfig[ToDoStatusValues.CONCLUIDA]
+        : statusIconConfig[ToDoStatusValues.NAO_CONCLUIDA];
 };
 
 const isCompleted = (doc: IToDos) => 
-    doc.status === 'concluida' || (!doc.status && doc.completed);
+    doc.status === ToDoStatusValues.CONCLUIDA || (!doc.status && doc.completed);
 
 interface IMobileMenuProps {
     isOwner: boolean;

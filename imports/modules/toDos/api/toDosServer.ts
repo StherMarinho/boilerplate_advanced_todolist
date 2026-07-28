@@ -1,7 +1,7 @@
 // region Imports
 import { Meteor } from 'meteor/meteor';
 import { Recurso } from '../config/recursos';
-import { toDosSch, IToDos, ToDoStatus } from './toDosSch';
+import { toDosSch, IToDos, ToDoStatus, ToDoStatusValues } from './toDosSch';
 import { userprofileServerApi } from '../../../modules/userprofile/api/userProfileServerApi';
 import { ProductServerBase } from '../../../api/productServerBase';
 import { getUserServer } from '../../../modules/userprofile/api/userProfileServerApi';
@@ -49,7 +49,7 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
                     : {};
 
                 return this.defaultListCollectionPublication(
-                    { ...textFilter, createdby: userId, status: { $ne: 'concluida' } },
+                    { ...textFilter, createdby: userId, status: { $ne: ToDoStatusValues.CONCLUIDA } },
                     {
                         sort: options?.sort ?? { createdat: -1 },
                         limit: options?.limit ?? 4,
@@ -83,7 +83,7 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
                     : {};
 
                 return this.defaultListCollectionPublication(
-                    { ...textFilter, createdby: userId, status: 'concluida' },
+                    { ...textFilter, createdby: userId, status: ToDoStatusValues.CONCLUIDA },
                     {
                         sort: options?.sort ?? { completedAt: -1 },
                         limit: options?.limit ?? 4,
@@ -116,7 +116,7 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
 
 
                 return this.defaultListCollectionPublication(
-                    { ...textFilter, isPersonal: { $ne: true }, status: { $ne: 'concluida' } },
+                    { ...textFilter, isPersonal: { $ne: true }, status: { $ne: ToDoStatusValues.CONCLUIDA } },
                     {
                         sort: options?.sort ?? { createdat: -1 },
                         limit: options?.limit ?? 4,
@@ -146,7 +146,7 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
                     : {};
 
                 return this.defaultListCollectionPublication(
-                    { ...textFilter, isPersonal: { $ne: true }, status: 'concluida' },
+                    { ...textFilter, isPersonal: { $ne: true }, status: ToDoStatusValues.CONCLUIDA },
                     {
                         sort: options?.sort ?? { completedAt: -1 },
                         limit: options?.limit ?? 4,
@@ -229,7 +229,7 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
         return await this.getCollectionInstance().find({
             ...textFilter,
             createdby: userId,
-            status: { $ne: 'concluida' }
+            status: { $ne: ToDoStatusValues.CONCLUIDA }
         }).countAsync();
     }
 
@@ -244,7 +244,7 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
         return await this.getCollectionInstance().find({
             ...textFilter,
             createdby: userId,
-            status: 'concluida'
+            status: ToDoStatusValues.CONCLUIDA
         }).countAsync();
     }
 
@@ -256,7 +256,7 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
         return await this.getCollectionInstance().find({
             ...textFilter,
             isPersonal: { $ne: true },
-            status: { $ne: 'concluida' }
+            status: { $ne: ToDoStatusValues.CONCLUIDA }
         }).countAsync();
     }
 
@@ -268,7 +268,7 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
         return await this.getCollectionInstance().find({
             ...textFilter,
             isPersonal: { $ne: true },
-            status: 'concluida'
+            status: ToDoStatusValues.CONCLUIDA
         }).countAsync();
     }
 
@@ -308,9 +308,11 @@ class ToDosServerApi extends ProductServerBase<IToDos> {
             );
         }
         try {
-            const isCurrentlyDone = currentStatus === 'concluida';
-            const newStatus: ToDoStatus = isCurrentlyDone ? 'nao_concluida' : 'concluida';
-            const newCompleted = newStatus === 'concluida';
+            const isCurrentlyDone = currentStatus === ToDoStatusValues.CONCLUIDA;
+            const newStatus: ToDoStatus = isCurrentlyDone 
+                ? ToDoStatusValues.NAO_CONCLUIDA 
+                : ToDoStatusValues.CONCLUIDA;
+            const newCompleted = newStatus === ToDoStatusValues.CONCLUIDA;
 
             await this.getCollectionInstance().updateAsync(
                 { _id: docId },

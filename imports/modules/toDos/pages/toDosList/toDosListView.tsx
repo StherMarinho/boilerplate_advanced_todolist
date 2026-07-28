@@ -22,8 +22,9 @@ import { MaterialSymbolsIconsNames } from '../../../../ui/components/sysIcon/mat
 import { SysFab } from '../../../../ui/components/sysFab/sysFab';
 import AppLayoutContext, { IAppLayoutContext } from '/imports/app/appLayoutProvider/appLayoutContext';
 import ToDosListStyles from './toDosListStyles';
-import { IToDos, ToDoStatus } from '../../api/toDosSch';
+import { IToDos, ToDoStatus, ToDoStatusValues } from '../../api/toDosSch';
 import ToDosDetailDrawer from '../toDosDetail/toDosDetailDrawer';
+import ToDosGroupSection from '../../components/toDosGroupSection';
 
 //  Icones do status das tarefas
 interface IStatusIconConfig {
@@ -32,20 +33,22 @@ interface IStatusIconConfig {
 }
 
 const statusIconConfig: Record<string, IStatusIconConfig> = {
-    nao_concluida: { name: 'description', color: 'text.disabled' },
-    em_andamento:  { name: 'historyToggleOff', color: 'warning.main' },
-    concluida:     { name: 'checkCircle', color: 'success.main'   }
+    [ToDoStatusValues.NAO_CONCLUIDA]: { name: 'description', color: 'text.disabled' },
+    [ToDoStatusValues.EM_ANDAMENTO]:  { name: 'historyToggleOff', color: 'warning.main' },
+    [ToDoStatusValues.CONCLUIDA]: { name: 'checkCircle', color: 'success.main'   }
 };
 
 const getStatusIcon = (status?: ToDoStatus, completed?: boolean): IStatusIconConfig => {
     if (status){ 
-        return statusIconConfig[status] ?? statusIconConfig.nao_concluida;
+        return statusIconConfig[status] ?? statusIconConfig[ToDoStatusValues.NAO_CONCLUIDA];
     }
-    return completed ? statusIconConfig.concluida : statusIconConfig.nao_concluida;
+    return completed 
+        ? statusIconConfig[ToDoStatusValues.CONCLUIDA]
+        : statusIconConfig[ToDoStatusValues.NAO_CONCLUIDA];
 };
 
 const isCompleted = (doc: IToDos) =>
-    doc.status === 'concluida' || (!doc.status && doc.completed);
+    doc.status === ToDoStatusValues.CONCLUIDA || (!doc.status && doc.completed);
 
 // Menu mobile (3 pontos) 
 interface IMobileMenuProps {
@@ -84,39 +87,6 @@ const MobileMenu: React.FC<IMobileMenuProps> = ({ onEdit, onDelete }) => {
                 </MenuItem>
             </Menu>
         </>
-    );
-};
-
-//  Container colapsável 
-interface IGroupSectionProps {
-    title: string;
-    count: number;
-    children: React.ReactNode;
-    defaultOpen?: boolean;
-}
-
-const GroupSection: React.FC<IGroupSectionProps> = ({
-    title, count, children, defaultOpen = true
-}) => {
-    const [open, setOpen] = useState(defaultOpen);
-    const { GroupSection: GS, GroupHeader, GroupCounter } = ToDosListStyles;
-
-    return (
-        <GS>
-            <GroupHeader onClick={() => setOpen((p) => !p)}>
-                <SysIcon
-                    name={open ? 'expandLess' : 'expandMore'}
-                    sx={{ fontSize: 20, color: 'sysText.auxiliary' }}
-                />
-                <Typography variant="subtitle2" color="text.secondary">
-                    {title}
-                </Typography>
-                <GroupCounter>{count}</GroupCounter>
-            </GroupHeader>
-            <Collapse in={open} timeout="auto" unmountOnExit>
-                {children}
-            </Collapse>
-        </GS>
     );
 };
 
@@ -270,7 +240,7 @@ const ToDosListView = () => {
                 <Box sx={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 2 }}>
 
                     {/* ── Não Concluídas ── */}
-                    <GroupSection title="Não Concluídas" count={pendingTotal} defaultOpen={true}>
+                    <ToDosGroupSection title="Não Concluídas" count={pendingTotal} defaultOpen={true}>
                         {pendingList.map(renderItem)}
                         {totalPagesPending > 1 && (
                             <PaginationContainer>
@@ -286,10 +256,10 @@ const ToDosListView = () => {
                                 />
                             </PaginationContainer>
                         )}
-                    </GroupSection>
+                    </ToDosGroupSection>
 
                     {/* ── Concluídas ── */}
-                    <GroupSection title="Concluídas" count={doneTotal} defaultOpen={true}>
+                    <ToDosGroupSection title="Concluídas" count={doneTotal} defaultOpen={true}>
                         {doneList.map(renderItem)}
                         {totalPagesDone > 1 && (
                             <PaginationContainer>
@@ -305,7 +275,7 @@ const ToDosListView = () => {
                                 />
                             </PaginationContainer>
                         )}
-                    </GroupSection>
+                    </ToDosGroupSection>
                 </Box>
             )}
 

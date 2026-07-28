@@ -5,7 +5,7 @@ import SysIcon from '../../ui/components/sysIcon/sysIcon';
 export const pagesMenuItemList: (IAppMenu | null)[] = [
 	{
 		path: '/',
-		name: 'Início',
+		name: 'Home',
 		icon: <SysIcon name={'home'} />
 	},
 	/*{

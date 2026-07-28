@@ -170,7 +170,7 @@ const AppLayoutProvider: React.FC<{ children?: ReactNode }> = ({ children }) => 
     }), [themeOptions]);
 
     return (
-        <ThemeProvider theme={getTheme(themeOptions)}>{/* */}
+        <ThemeProvider theme={getTheme(themeOptions)}>{/* definindo outro contexto, que é o de tema*/}
             <CssBaseline enableColorScheme />
             { getGlobalStyles() }
             <AppLayoutContext.Provider value={contextValues}>{/*são renderizados dentro do contexto de tema, dentro do MUI */}

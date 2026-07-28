@@ -1,7 +1,7 @@
 import React, { useCallback, useContext, useEffect, useMemo, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTracker } from 'meteor/react-meteor-data';
-import { IToDos } from '../../api/toDosSch';
+import { IToDos, ToDoStatusValues } from '../../api/toDosSch';
 import { toDosApi } from '../../api/toDosApi';
 import ToDosTeamView from './toDosTeamView';
 import AppLayoutContext, { IAppLayoutContext } from '/imports/app/appLayoutProvider/appLayoutContext';
@@ -71,10 +71,10 @@ const ToDosTeamController: React.FC = () => {
         const allReady = subPending?.ready() && subDone?.ready();
 
         const pendingList = allReady
-            ? toDosApi.find({ status: { $ne: 'concluida' } }, { sort: { createdat: -1 } }).fetch()
+            ? toDosApi.find({ status: { $ne: ToDoStatusValues.CONCLUIDA } }, { sort: { createdat: -1 } }).fetch()
             : [];
         const doneList = allReady
-            ? toDosApi.find({ status: 'concluida' }, { sort: { completedAt: -1 } }).fetch()
+            ? toDosApi.find({ status: ToDoStatusValues.CONCLUIDA }, { sort: { completedAt: -1 } }).fetch()
             : [];
         
         return { loading: !allReady, pendingList, doneList };

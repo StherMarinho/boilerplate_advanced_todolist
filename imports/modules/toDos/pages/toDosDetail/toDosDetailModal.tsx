@@ -1,6 +1,6 @@
 import React from 'react';
 import { Dialog, DialogTitle, DialogContent, DialogActions, Typography, Button, Box, Chip, Divider } from '@mui/material';
-import { IToDos } from '../../api/toDosSch';
+import { IToDos, ToDoStatusValues, ToDoPriorityValues } from '../../api/toDosSch';
 import SysIcon from '../../../../ui/components/sysIcon/sysIcon';
 import { MaterialSymbolsIconsNames } from '/imports/ui/components/sysIcon/materialSymbolsIcons';
 
@@ -23,15 +23,15 @@ interface IPriorityConfig {
 }
 
 const statusConfig: Record<string, IStatusConfig> = {
-    nao_concluida: { label: 'Não concluída', color: 'default', icon: 'description' },
-    em_andamento:  { label: 'Em andamento',  color: 'warning', icon: 'historyToggleOff' },
-    concluida:     { label: 'Concluída', color: 'success', icon: 'checkCircle' }
+    [ToDoStatusValues.NAO_CONCLUIDA]: { label: 'Não concluída', color: 'default', icon: 'description'      },
+    [ToDoStatusValues.EM_ANDAMENTO]:  { label: 'Em andamento',  color: 'warning', icon: 'historyToggleOff' },
+    [ToDoStatusValues.CONCLUIDA]:     { label: 'Concluída',      color: 'success', icon: 'checkCircle'     },
 };
 
 const priorityConfig: Record<string, IPriorityConfig> = {
-    baixa: { label: 'Baixa', color: 'default' },
-    media: { label: 'Média', color: 'warning' },
-    alta:  { label: 'Alta',  color: 'error' }
+    [ToDoPriorityValues.BAIXA]: { label: 'Baixa', color: 'default' },
+    [ToDoPriorityValues.MEDIA]: { label: 'Média', color: 'warning' },
+    [ToDoPriorityValues.ALTA]:  { label: 'Alta',  color: 'error'   },
 };
 
 const formatDate = (date: Date | string | null | undefined) => {
@@ -50,9 +50,9 @@ const InfoRow: React.FC<{ label: string; children: React.ReactNode }> = ({ label
 );
 
 const ToDosDetailModal: React.FC<IToDosDetailModalProps> = ({ open, onClose, toDo, onEdit }) => {
-    const currentStatus = toDo.status ?? (toDo.completed ? 'concluida' : 'nao_concluida');
-    const statusInfo = statusConfig[currentStatus] ?? statusConfig.nao_concluida;
-    const priorityInfo = priorityConfig[toDo.priority ?? 'media'] ?? priorityConfig.media;
+    const currentStatus = toDo.status ?? (toDo.completed ? ToDoStatusValues.CONCLUIDA : ToDoStatusValues.NAO_CONCLUIDA);
+    const statusInfo = statusConfig[currentStatus] ?? statusConfig[ToDoStatusValues.NAO_CONCLUIDA];
+    const priorityInfo = priorityConfig[toDo.priority ?? ToDoPriorityValues.MEDIA] ?? priorityConfig[ToDoPriorityValues.MEDIA];
 
     return (
         <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>

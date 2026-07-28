@@ -25,18 +25,18 @@ export const AppRouterSwitch: React.FC = React.memo(() => {
 		if (!isLoggedIn) return <ScreenRouteRender component={SignInPage} templateVariant="None" />;
 		
 		const hasAccess = segurancaApi.podeAcessarRecurso(getUser(), ...(route.resources || []));
-		console.log("VERIFICANDO ROTA", {
+		/*console.log("VERIFICANDO ROTA", {
 			path: route.path,
 			resources: route.resources,
 			hasAccess
-		});
+		});*/
 		return hasAccess ? <ScreenRouteRender {...route} /> : <ScreenRouteRender component={SignInPage} templateVariant="None" />;
 	};
 	
 	if (!sysRoutes.checkIfRouteExists(location.pathname)) return <NotFound />;	
 
 	if (userLoading) return <SysLoading size="large" label="Carregando..." />;
-	console.log(sysRoutes.getRoutes().map((route) => route.path));
+	/*console.log(sysRoutes.getRoutes().map((route) => route.path));*/
 	return (
 		<Routes>
 			{sysRoutes.getRoutes().map((route) => (
