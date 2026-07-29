@@ -147,8 +147,8 @@ export const PasswordRecovery = (props: IDefaultContainerProps) => {
 						{[
 							{ step: '1', text: 'Acesse o SMTPBucket para visualizar o email enviado' },
 							{ step: '2', text: 'Pesquise pelo seu endereço de email na caixa de busca' },
-							{ step: '3', text: 'Abra o email de recuperação de senha' },
-							{ step: '4', text: 'Clique no link dentro do email para redefinir sua senha' },
+							{ step: '3', text: 'Clique no link que aparecerá na busca' },
+							{ step: '4', text: 'Insira sua nova senha e a confirme para redefinir sua senha' },
 						].map(({ step, text }) => (
 							<Box key={step} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
 								<Box sx={{

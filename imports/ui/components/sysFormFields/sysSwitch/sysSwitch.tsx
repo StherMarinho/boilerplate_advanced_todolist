@@ -10,7 +10,6 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import FormHelperText from '@mui/material/FormHelperText';
 
 interface ISysSwitchProps extends ISysFormComponent<SwitchProps> {
-	/** Estilo do componente.*/
 	sxMap?: {
 		switch?: SxProps<Theme>;
 	};

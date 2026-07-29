@@ -22,13 +22,13 @@ const ExampleDetailView = () => {
 	const isView = state === 'view';
 	const isEdit = state === 'edit';
 	const isCreate = state === 'create';
-  const {
+const {
     Container,
     Body,
     Header,
     Footer,
     FormColumn
-  } = ExampleDetailStyles;
+} = ExampleDetailStyles;
 
 	return (
 		<Container>

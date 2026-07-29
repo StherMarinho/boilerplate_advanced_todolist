@@ -23,9 +23,9 @@ import { SysFab } from '../../../../ui/components/sysFab/sysFab';
 import AppLayoutContext, { IAppLayoutContext } from '/imports/app/appLayoutProvider/appLayoutContext';
 import ToDosListStyles from './toDosListStyles';
 import { IToDos, ToDoStatus, ToDoStatusValues } from '../../api/toDosSch';
-import ToDosDetailDrawer from '../toDosDetail/toDosDetailDrawer';
+//import ToDosDetailDrawer from '../../components/ToDosDetailDrawer';
 import ToDosGroupSection from '../../components/toDosGroupSection';
-
+import ToDosDetailDrawer from '../toDosDetail/toDosDetailDrawer'
 //  Icones do status das tarefas
 interface IStatusIconConfig {
     name: MaterialSymbolsIconsNames;

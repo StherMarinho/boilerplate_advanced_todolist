@@ -11,7 +11,7 @@ import {
     useMediaQuery,
     useTheme
 } from '@mui/material';
-import { IToDos } from '../../api/toDosSch';
+import { IToDos, ToDoStatusValues, ToDoPriorityValues } from '../../api/toDosSch';
 import SysIcon from '../../../../ui/components/sysIcon/sysIcon';
 import { MaterialSymbolsIconsNames } from '../../../../ui/components/sysIcon/materialSymbolsIcons';
 import ToDosListStyles from '../toDosList/toDosListStyles';
@@ -36,15 +36,15 @@ interface IPriorityConfig {
 }
 
 const statusConfig: Record<string, IStatusConfig> = {
-    nao_concluida: { label: 'Não concluída', color: 'default', icon: 'description'      },
-    em_andamento:  { label: 'Em andamento',  color: 'warning', icon: 'historyToggleOff' },
-    concluida:     { label: 'Concluída',      color: 'success', icon: 'checkCircle'     }
+    [ToDoStatusValues.NAO_CONCLUIDA]: { label: 'Não concluída', color: 'default', icon: 'description'      },
+    [ToDoStatusValues.EM_ANDAMENTO]:  { label: 'Em andamento',  color: 'warning', icon: 'historyToggleOff' },
+    [ToDoStatusValues.CONCLUIDA]:     { label: 'Concluída',      color: 'success', icon: 'checkCircle'     }
 };
 
 const priorityConfig: Record<string, IPriorityConfig> = {
-    baixa: { label: 'Baixa', color: 'default' },
-    media: { label: 'Média', color: 'warning'  },
-    alta:  { label: 'Alta',  color: 'error'    }
+    [ToDoPriorityValues.BAIXA]: { label: 'Baixa', color: 'default' },
+    [ToDoPriorityValues.MEDIA]: { label: 'Média', color: 'warning'  },
+    [ToDoPriorityValues.ALTA]:  { label: 'Alta',  color: 'error'    }
 };
 
 const formatDate = (date: Date | string | null | undefined) => {

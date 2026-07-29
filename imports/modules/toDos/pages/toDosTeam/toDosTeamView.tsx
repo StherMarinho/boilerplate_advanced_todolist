@@ -22,8 +22,8 @@ import { MaterialSymbolsIconsNames } from '../../../../ui/components/sysIcon/mat
 import AppLayoutContext, { IAppLayoutContext } from '/imports/app/appLayoutProvider/appLayoutContext';
 import ToDosListStyles from '../toDosList/toDosListStyles';
 import { IToDos, ToDoStatus, ToDoStatusValues } from '../../api/toDosSch';
-import ToDosDetailDrawer from '../toDosDetail/toDosDetailDrawer';
-
+//import ToDosDetailDrawer from '../../components/ToDosDetailDrawer';
+import ToDosDetailDrawer from '../toDosDetail/toDosDetailDrawer'
 interface IStatusIconConfig {
     name: MaterialSymbolsIconsNames;
     color: string;
