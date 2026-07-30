@@ -43,7 +43,6 @@ const ToDosListController = () => {
     const [pendingTotal, setPendingTotal] = useState(0);
     const [doneTotal, setDoneTotal]       = useState(0);
 
-    // Busca contagens via Method, sem depender do contador automático
     const fetchCounts = useCallback((filter: object) => {
         toDosApi.callMethod('countPending', filter, (err: any, count: number) => {
             if (!err) setPendingTotal(count ?? 0);
@@ -53,7 +52,6 @@ const ToDosListController = () => {
         });
     }, []);
 
-    // Recarrega contagens quando filtro muda
     useEffect(() => {
         fetchCounts(searchFilter);
     }, [searchFilter]);
@@ -81,13 +79,6 @@ const ToDosListController = () => {
         return { loading: !allReady, pendingList, doneList };
     }, [searchFilter, pendingPage, donePage]);
 
-    // useEffect separado — recarrega contagens quando lista muda ou filtro muda
-    useEffect(() => {
-        if (!loading) {
-            fetchCounts(searchFilter);
-        }
-    }, [loading, searchFilter]); // quando termina de carregar ou filtro muda
-
     const onAddButtonClick = useCallback(() => {
         navigate(`/toDos/create/${nanoid()}`);
     }, []);
@@ -99,7 +90,7 @@ const ToDosListController = () => {
                 return;
             }
             sysLayoutContext.showNotification({ message: result?.message ?? 'Tarefa excluída com sucesso!' });
-            fetchCounts(searchFilter); // atualiza contagem após deletar
+            fetchCounts(searchFilter); 
         });
     }, [searchFilter]);
 
@@ -110,7 +101,7 @@ const ToDosListController = () => {
                 return;
             }
             sysLayoutContext.showNotification({ message: result?.message ?? 'Tarefa atualizada com sucesso!' });
-            fetchCounts(searchFilter); // atualiza contagem após toggle
+            fetchCounts(searchFilter); 
         });
     }, [searchFilter]);
 
@@ -121,11 +112,8 @@ const ToDosListController = () => {
             ? eventOrValue
             : eventOrValue?.target?.value ?? '';
 
-        console.log('[onSearchChange] valor recebido:', value);
-
         if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
         searchTimerRef.current = setTimeout(() => {
-            console.log('[onSearchChange] setSearchFilter:', value.trim());
             setSearchFilter(value.trim() ? { searchText: value.trim() } : {});
             setPendingPage(1);
             setDonePage(1);

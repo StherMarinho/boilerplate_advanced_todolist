@@ -23,7 +23,6 @@ interface IToDosDetailDrawerProps {
     onEdit: () => void;
 }
 
-// Configs de apresentação — ficam na View, não no Controller
 interface IStatusConfig {
     label: string;
     color: 'default' | 'warning' | 'success';
@@ -79,8 +78,6 @@ const ToDosDetailDrawer: React.FC<IToDosDetailDrawerProps> = ({
             anchor="right"
             open={open}
             onClose={onClose}
-            // Mobile: fullscreen (variant temporary já cobre a tela)
-            // Desktop: lateral direito sem cobrir a lista
             variant="temporary"
             PaperProps={{
                 sx: {
@@ -105,11 +102,11 @@ const ToDosDetailDrawer: React.FC<IToDosDetailDrawerProps> = ({
                         </Typography>
                     </Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0 }}>
-                        <Tooltip title="Editar tarefa">
+                        {/*<Tooltip title="Editar tarefa">
                             <IconButton size="small" onClick={onEdit}>
                                 <SysIcon name="edit" />
                             </IconButton>
-                        </Tooltip>
+                        </Tooltip>*/}
                         <Tooltip title="Fechar">
                             <IconButton size="small" onClick={onClose}>
                                 <SysIcon name="close" />

@@ -1,7 +1,7 @@
 import React, { useCallback, useContext, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTracker } from 'meteor/react-meteor-data';
-import { IUserProfile } from '../../api/userProfileSch';
+import { IUserProfile, userProfileSch } from '../../api/userProfileSch';
 import { userprofileApi } from '../../api/userProfileApi';
 import { IMeteorError } from '/imports/typings/IMeteorError';
 import AppLayoutContext, { IAppLayoutContext } from '/imports/app/appLayoutProvider/appLayoutContext';
@@ -29,7 +29,7 @@ interface IUserProfileMeContext {
     onCancel: () => void;
     avatarSelection: AvatarSelection;
     setAvatarSelection: (sel: AvatarSelection) => void;
-    fileInputRef: React.RefObject<HTMLInputElement>;
+    fileInputRef: React.RefObject<HTMLInputElement | null>;
     onFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
     uploadingFile: boolean;
 }
@@ -62,7 +62,7 @@ const UserProfileMeController: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [uploadingFile, setUploadingFile] = useState(false);
     const [avatarSelection, setAvatarSelection] = useState<AvatarSelection>({ type: 'letter' });
-    // Ref espelha o state — evita closure stale no onSubmit
+
     const avatarSelectionRef = useRef<AvatarSelection>({ type: 'letter' });
     const fileInputRef = useRef<HTMLInputElement>(null);
     const lastInitializedUserId = useRef<string | undefined>(undefined);
@@ -76,13 +76,11 @@ const UserProfileMeController: React.FC = () => {
         return { user, trackerLoading: !subHandle?.ready() };
     }, [authUser?._id]);
 
-    // Mantém ref e state sempre sincronizados
     const updateAvatarSelection = useCallback((sel: AvatarSelection) => {
         avatarSelectionRef.current = sel;
         setAvatarSelection(sel);
     }, []);
 
-    // Inicializa avatarSelection com o valor do banco, apenas uma vez por usuário
     useTracker(() => {
         if (user?._id && lastInitializedUserId.current !== user._id) {
             lastInitializedUserId.current = user._id;
@@ -95,18 +93,25 @@ const UserProfileMeController: React.FC = () => {
 
         const emailChanged = doc.email !== user?.email;
 
-        // Lê do ref — nunca fica stale independente de quando onSubmit foi criado
         const currentSelection = avatarSelectionRef.current;
         let avatarData = '';
-        if (currentSelection.type === 'preset') {
-            avatarData = JSON.stringify({ type: 'preset', presetId: currentSelection.presetId });
+        if (currentSelection.type === 'letter') {
+            avatarData = JSON.stringify({ type: 'letter' });
+        } else if (currentSelection.type === 'preset') {
+            avatarData = JSON.stringify({ 
+                type: 'preset', 
+                presetId: currentSelection.presetId 
+            });
         } else if (currentSelection.type === 'upload') {
-            avatarData = JSON.stringify({ type: 'upload', uploadUrl: currentSelection.uploadUrl });
+            avatarData = JSON.stringify({ 
+                type: 'upload', 
+                uploadUrl: currentSelection.uploadUrl 
+            });
         }
 
         const docFinal: IUserProfile = { ...doc, avatarData };
 
-        userprofileApi['upsert'](docFinal, (e: IMeteorError) => {
+        userprofileApi.callMethod('upsert', docFinal, (e: IMeteorError) => {
             setLoading(false);
             if (!e) {
                 showNotification({ type: 'success', message: 'Perfil atualizado com sucesso!' });
@@ -119,7 +124,6 @@ const UserProfileMeController: React.FC = () => {
                 showNotification({ type: 'error', message: `Erro ao atualizar perfil: ${e.reason}` });
             }
         });
-    // avatarSelection removido das deps — lido via ref
     }, [user?.email, showNotification, navigate]);
 
     const onCancel = useCallback(() => navigate('/'), [navigate]);
@@ -150,7 +154,7 @@ const UserProfileMeController: React.FC = () => {
         reader.readAsDataURL(file);
     }, [showNotification, updateAvatarSelection]);
 
-    const { username, email, avatarData } = userprofileApi.getSchema();
+    const { username, email, avatarData } = userProfileSch;
     const schemaReduzido = { username, email, avatarData };
 
     return (

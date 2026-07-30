@@ -78,7 +78,12 @@ export const PasswordRecovery = (props: IDefaultContainerProps) => {
 		<Container>
 			<Content>
 				<Typography variant="h1" display={'inline-flex'} gap={1}>
-					<Typography variant="inherit" color={(theme) => theme.palette.sysText?.tertiary}>
+					<Typography
+						variant="inherit"
+						sx={{
+							color: (theme) => theme.palette.sysText?.tertiary,
+						}}
+					>
 						{'{'}
 					</Typography>
 					To Do List
@@ -88,17 +93,28 @@ export const PasswordRecovery = (props: IDefaultContainerProps) => {
 				</Typography>
 
 				<FormContainer>
-					<Typography variant="h5" color={(theme) => theme.palette.sysText?.title}>
+					<Typography 
+						variant="h5" 
+						sx={{
+							color: (theme) => theme.palette.sysText?.title,
+						}}
+					>
 						{!msg ? 'Esqueceu sua senha?' : 'Siga os passos:'}
 					</Typography>
 
-					<Typography variant="body1" color={(theme) => theme.palette.sysText?.body} sx={{ textAlign: 'center' }}>
+					<Typography 
+						variant="body1" 
+						sx={{ 
+								textAlign: 'center',
+								color:(theme) => theme.palette.sysText?.body
+							}}
+					>
 						{!msg
 							? 'Confirme seu e-mail abaixo para receber um link de redefinição da sua senha'
 							: null}
 					</Typography>
 					{!msg ? (
-					// formulário existente,sem mudança
+					
 					<SimpleForm schema={schema} onSubmit={handleSubmit} styles={{ display: 'block' }}>
 						<FormWrapper>
 							<TextField

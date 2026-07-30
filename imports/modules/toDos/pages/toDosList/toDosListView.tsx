@@ -26,7 +26,6 @@ import { IToDos, ToDoStatus, ToDoStatusValues } from '../../api/toDosSch';
 //import ToDosDetailDrawer from '../../components/ToDosDetailDrawer';
 import ToDosGroupSection from '../../components/toDosGroupSection';
 import ToDosDetailDrawer from '../toDosDetail/toDosDetailDrawer'
-//  Icones do status das tarefas
 interface IStatusIconConfig {
     name: MaterialSymbolsIconsNames;
     color: string;
@@ -50,7 +49,6 @@ const getStatusIcon = (status?: ToDoStatus, completed?: boolean): IStatusIconCon
 const isCompleted = (doc: IToDos) =>
     doc.status === ToDoStatusValues.CONCLUIDA || (!doc.status && doc.completed);
 
-// Menu mobile (3 pontos) 
 interface IMobileMenuProps {
     onEdit: () => void;
     onDelete: () => void;
@@ -90,7 +88,6 @@ const MobileMenu: React.FC<IMobileMenuProps> = ({ onEdit, onDelete }) => {
     );
 };
 
-//  View principal 
 const ToDosListView = () => {
     const controller = useContext(ToDosListControllerContext);
     const sysLayoutContext = useContext<IAppLayoutContext>(AppLayoutContext);
@@ -129,9 +126,6 @@ const ToDosListView = () => {
     doneList, doneTotal, donePage, onDonePageChange,
     loading, pageSize, currentUserId,
     onAddButtonClick, onDeleteButtonClick, onToggleStatus, onSearchChange, } = controller;
-    //const myTasks = controller.toDosList.filter((t) => t.createdby === currentUserId);
-    //const pending = myTasks.filter((t) => !isCompleted(t));
-    //const done = myTasks.filter((t) =>  isCompleted(t));
     
     const totalPagesPending = Math.ceil(pendingTotal / pageSize);
     const totalPagesDone    = Math.ceil(doneTotal    / pageSize);
@@ -153,7 +147,7 @@ const ToDosListView = () => {
 
         return (
             <ItemWrapper key={todo._id}>
-                {/* Checkbox — visível sempre, à esquerda */}
+        
                 <Tooltip title={done ? 'Marcar como não concluída' : 'Marcar como concluída'}>
                     <Checkbox
                         checked={done}
@@ -165,7 +159,6 @@ const ToDosListView = () => {
                     />
                 </Tooltip>
 
-                {/* Área clicável — abre o Drawer */}
                 <ItemContent onClick={() => handleOpenDrawer(todo)}>
                     <SysIcon
                         name={iconConfig.name}
@@ -182,8 +175,7 @@ const ToDosListView = () => {
                     </ItemTextBlock>
                 </ItemContent>
 
-                {/* Desktop: só aparece para o dono */}
-                {isOwner && ( // adicionar condicional
+                {isOwner && ( 
                     <DesktopActions>
                         <Tooltip title="Editar tarefa">
                             <IconButton size="small" onClick={(e) => { e.stopPropagation(); handleEdit(); }}>
@@ -198,8 +190,7 @@ const ToDosListView = () => {
                     </DesktopActions>
                 )}
 
-                {/* Mobile: menu 3 pontos — só para o dono */}
-                {isMobile && isOwner && ( //adicionar isOwner
+                {isMobile && isOwner && (
                     <Box sx={{ flexShrink: 0, pr: 0.5 }}>
                         <MobileMenu onEdit={handleEdit} onDelete={handleDelete} />
                     </Box>
@@ -239,7 +230,6 @@ const ToDosListView = () => {
             ) : (
                 <Box sx={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 2 }}>
 
-                    {/* ── Não Concluídas ── */}
                     <ToDosGroupSection title="Não Concluídas" count={pendingTotal} defaultOpen={true}>
                         {pendingList.map(renderItem)}
                         {totalPagesPending > 1 && (
@@ -258,7 +248,6 @@ const ToDosListView = () => {
                         )}
                     </ToDosGroupSection>
 
-                    {/* ── Concluídas ── */}
                     <ToDosGroupSection title="Concluídas" count={doneTotal} defaultOpen={true}>
                         {doneList.map(renderItem)}
                         {totalPagesDone > 1 && (
@@ -287,7 +276,6 @@ const ToDosListView = () => {
                 onClick={controller.onAddButtonClick}
             />
 
-            {/* Drawer lateral (desktop) / tela cheia (mobile) */}
             <ToDosDetailDrawer
                 open={drawerOpen}
                 onClose={handleCloseDrawer}

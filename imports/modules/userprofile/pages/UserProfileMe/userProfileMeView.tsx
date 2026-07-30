@@ -8,11 +8,7 @@ import SysFormButton from '/imports/ui/components/sysFormFields/sysFormButton/sy
 import SysIcon from '/imports/ui/components/sysIcon/sysIcon';
 import SysAvatar from '/imports/ui/components/sysAvatar/sysAvatar';
 import { ISysFormRef } from '../../../../ui/components/sysForm/typings';
-import {
-    UserProfileMeContext,
-    AVATAR_PRESETS,
-    AvatarSelection,
-} from './userProfileMeController';
+import { UserProfileMeContext, AVATAR_PRESETS, AvatarSelection } from './userProfileMeController';
 import userProfileMeStyles from './userProfileMeStyles';
 
 const UserProfileMeView: React.FC = () => {
@@ -38,7 +34,6 @@ const UserProfileMeView: React.FC = () => {
         );
     }
 
-    // Avatar de preview (64px) conforme seleção atual
     const renderPreview = () => {
         if (avatarSelection.type === 'upload') {
             return (
@@ -56,11 +51,10 @@ const UserProfileMeView: React.FC = () => {
         if (avatarSelection.type === 'preset') {
             return <Avatar src={avatarSelection.url} sx={{ width: 72, height: 72 }} />;
         }
-        // 'letter'
+
         return <SysAvatar name={user?.username} sx={{ width: 72, height: 72, fontSize: 30 }} />;
     };
 
-    // Verifica se um preset está selecionado
     const isPresetSelected = (presetId: string) =>
         avatarSelection.type === 'preset' && avatarSelection.presetId === presetId;
 
@@ -74,9 +68,8 @@ const UserProfileMeView: React.FC = () => {
                     </Typography>
                 </TitleContainer>
 
-                {/* ── Seletor de Avatar ──────────────────────────────────── */}
                 <AvatarPickerSection>
-                    {/* Preview */}
+            
                     {renderPreview()}
 
                     <Typography variant="caption" color="text.secondary">
@@ -84,7 +77,7 @@ const UserProfileMeView: React.FC = () => {
                     </Typography>
 
                     <AvatarGrid>
-                        {/* Opção: letra inicial */}
+                        
                         <Tooltip title="Usar inicial do nome" placement="top">
                             <AvatarOptionWrapper
                                 data-selected={avatarSelection.type === 'letter'}
@@ -98,7 +91,6 @@ const UserProfileMeView: React.FC = () => {
                             </AvatarOptionWrapper>
                         </Tooltip>
 
-                        {/* 10 avatares pré-definidos */}
                         {AVATAR_PRESETS.map((preset) => (
                             <Tooltip key={preset.id} title={preset.label} placement="top">
                                 <AvatarOptionWrapper
@@ -122,7 +114,6 @@ const UserProfileMeView: React.FC = () => {
                         ))}
                     </AvatarGrid>
 
-                    {/* Upload de arquivo */}
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         {uploadingFile ? (
                             <Typography variant="caption" color="text.secondary">
@@ -141,7 +132,6 @@ const UserProfileMeView: React.FC = () => {
                         )}
                     </Box>
 
-                    {/* Input de arquivo oculto */}
                     <input
                         ref={fileInputRef}
                         type="file"
@@ -150,7 +140,6 @@ const UserProfileMeView: React.FC = () => {
                         onChange={onFileChange}
                     />
                 </AvatarPickerSection>
-                {/* ──────────────────────────────────────────────────────── */}
 
                 <SysForm
                     schema={schema}

@@ -20,8 +20,6 @@ export default (props: IDefaultContainerProps) => {
 	const state = screenState ? screenState : props.screenState;
 	const id = userprofileId ?? user?._id;
 
-	//Detecta /userprofile/me pelo pathname, não pelo screenState,
-	//pois a rota é literal (sem paramentro) e useParams retorna {}
 	const isMeRoute = pathname === '/userprofile/me';
 
 	if(isMeRoute) {
@@ -35,8 +33,6 @@ export default (props: IDefaultContainerProps) => {
 
 	const renderPage = () => {
 		if (!!!state || !validState.includes(state)) return <UserProfileListController />;
-		// Reutiliza o detalhe existente para admin editar outros usuários
-        // (mantido como ExampleDetailController no original — deixei a lista por padrão)
 		return <UserProfileListController />;
 	};
 

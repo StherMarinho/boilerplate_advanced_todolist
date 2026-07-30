@@ -46,7 +46,6 @@ const UserProfileMeStyles: IUserProfileMeStyles = {
         alignItems: 'center',
     })),
 
-    // Seção completa do picker (preview + grid + link)
     AvatarPickerSection: styled(Box)(({ theme }) => ({
         display: 'flex',
         flexDirection: 'column',
@@ -54,7 +53,6 @@ const UserProfileMeStyles: IUserProfileMeStyles = {
         gap: theme.spacing(1.5),
     })),
 
-    // Grid 5×2 com os 10 avatares + opção "letra"
     AvatarGrid: styled(Box)(({ theme }) => ({
         display: 'grid',
         gridTemplateColumns: 'repeat(6, 1fr)', // letra + 5 por linha, 2 linhas
@@ -65,7 +63,6 @@ const UserProfileMeStyles: IUserProfileMeStyles = {
         },
     })),
 
-    // Anel de seleção ao redor de cada avatar
     AvatarOptionWrapper: styled(Box)(({ theme }) => ({
         cursor: 'pointer',
         borderRadius: '50%',

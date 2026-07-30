@@ -182,7 +182,6 @@ const ToDosListStyles: IToDosListStyles = {
         gap: theme.spacing(1)
     })),
 
-    // Conteúdo interno do Drawer de detalhes
     DrawerContent: styled(Box)(({ theme }) => ({
         width: '420px',
         display: 'flex',
@@ -191,7 +190,6 @@ const ToDosListStyles: IToDosListStyles = {
         [theme.breakpoints.down('sm')]: { width: '100vw' }
     })),
 
-    // Header do Drawer: título + botões fechar/editar
     DrawerHeader: styled(Box)(({ theme }) => ({
         display: 'flex',
         flexDirection: 'row',
@@ -202,7 +200,6 @@ const ToDosListStyles: IToDosListStyles = {
         gap: theme.spacing(1)
     })),
 
-    // Corpo scrollável do Drawer
     DrawerBody: styled(Box)(({ theme }) => ({
         display: 'flex',
         flexDirection: 'column',
@@ -212,14 +209,12 @@ const ToDosListStyles: IToDosListStyles = {
         gap: theme.spacing(2.5)
     })),
 
-    // Cada seção de campo dentro do Drawer (Descrição, Status, etc.)
     DrawerSection: styled(Box)(({ theme }) => ({
         display: 'flex',
         flexDirection: 'column',
         gap: theme.spacing(0.5)
     })),
 
-    // Footer do Drawer com ação principal
     DrawerFooter: styled(Box)(({ theme }) => ({
         display: 'flex',
         flexDirection: 'row',

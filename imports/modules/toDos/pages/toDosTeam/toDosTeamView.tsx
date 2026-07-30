@@ -167,7 +167,7 @@ const ToDosTeamView = () => {
     
             return (
                 <ItemWrapper key={todo._id}>
-                    {/* Checkbox — só dono pode marcar */}
+
                     <Tooltip title={done ? 'Marcar como não concluída' : 'Marcar como concluída'}>
                         <Checkbox
                             checked={done}
@@ -179,7 +179,6 @@ const ToDosTeamView = () => {
                         />
                     </Tooltip>
     
-                    {/* Área clicável — abre o Drawer */}
                     <ItemContent onClick={handleView}>
                         <SysIcon name={iconConfig.name} sx={{ color: iconConfig.color, fontSize: 22, flexShrink: 0 }} />
                         <ItemTextBlock>
@@ -193,7 +192,6 @@ const ToDosTeamView = () => {
                         </ItemTextBlock>
                     </ItemContent>
     
-                    {/* Desktop: dono vê editar + deletar / não-dono vê olho */}
                     <DesktopActions>
                         {isOwner ? (
                             <>
@@ -217,7 +215,6 @@ const ToDosTeamView = () => {
                         )}
                     </DesktopActions>
 
-                    {/* Mobile: menu 3 pontos com opções condicionais */}
                     {isMobile && (
                         <Box sx={{ flexShrink: 0, pr: 0.5 }}>
                             <MobileMenu
@@ -279,7 +276,6 @@ const ToDosTeamView = () => {
                             )}
                         </GroupSection>
     
-                        {/* ── Concluídas ── */}
                         <GroupSection title="Concluídas" count={doneTotal} defaultOpen={true}>
                             {doneList.map(renderItem)}
                             {totalPagesDone > 1 && (
@@ -300,7 +296,6 @@ const ToDosTeamView = () => {
                     </Box>
                 )}
     
-                {/* Drawer lateral (desktop) / tela cheia (mobile) */}
                 <ToDosDetailDrawer
                     open={drawerOpen}
                     onClose={() => { setSelectedToDo(null); setDrawerOpen(false); }}
