@@ -87,7 +87,6 @@ const ToDosDetailDrawer: React.FC<IToDosDetailDrawerProps> = ({
             }}
         >
             <DrawerContent>
-                {/* ── Header ── */}
                 <DrawerHeader>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1, minWidth: 0 }}>
                         <SysIcon
