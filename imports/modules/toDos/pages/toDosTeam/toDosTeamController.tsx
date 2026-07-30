@@ -104,7 +104,7 @@ const ToDosTeamController: React.FC = () => {
                     return;
                 }
                 sysLayoutContext.showNotification({ message: result?.message ?? 'Tarefa atualizada com sucesso!' });
-                fetchCounts(searchFilter); // atualiza contagem após toggle
+                fetchCounts(searchFilter); 
             });
     }, [searchFilter]);
 

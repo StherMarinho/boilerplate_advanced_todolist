@@ -80,7 +80,5 @@ export interface IToDos extends IDoc {
     isPersonal?: boolean;
     completed: boolean;
     completedAt: Date | null;
-    // Campo derivado: nunca é persistido na coleção toDos.
-    // É calculado em tempo de publicação (toDosList) a partir de createdby.
     createdByName?: string;
 }

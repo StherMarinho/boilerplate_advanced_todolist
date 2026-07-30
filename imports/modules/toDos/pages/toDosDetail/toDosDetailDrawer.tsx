@@ -115,9 +115,8 @@ const ToDosDetailDrawer: React.FC<IToDosDetailDrawerProps> = ({
                     </Box>
                 </DrawerHeader>
 
-                {/* ── Corpo ── */}
                 <DrawerBody>
-                    {/* Descrição */}
+                
                     {toDo.description && (
                         <DrawerSection>
                             <Typography variant="caption" color="text.disabled" fontWeight={600}>
@@ -131,7 +130,6 @@ const ToDosDetailDrawer: React.FC<IToDosDetailDrawerProps> = ({
 
                     <Divider />
 
-                    {/* Status + Prioridade lado a lado */}
                     <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
                         <DrawerSection>
                             <Typography variant="caption" color="text.disabled" fontWeight={600}>
@@ -165,7 +163,6 @@ const ToDosDetailDrawer: React.FC<IToDosDetailDrawerProps> = ({
 
                     <Divider />
 
-                    {/* Tipo (pessoal ou isPersonalnão) se existir */}
                     {(toDo as any).isPersonal !== undefined && (
                         <DrawerSection>
                             <Typography variant="caption" color="text.disabled" fontWeight={600}>
@@ -177,7 +174,6 @@ const ToDosDetailDrawer: React.FC<IToDosDetailDrawerProps> = ({
                         </DrawerSection>
                     )}
 
-                    {/* Datas */}
                     <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
                         <DrawerSection>
                             <Typography variant="caption" color="text.disabled" fontWeight={600}>
@@ -199,7 +195,6 @@ const ToDosDetailDrawer: React.FC<IToDosDetailDrawerProps> = ({
                     </Box>
                 </DrawerBody>
 
-                {/* ── Footer ── */}
                 <DrawerFooter>
                     <Typography variant="caption" color="text.disabled">
                         Criada por:{' '}

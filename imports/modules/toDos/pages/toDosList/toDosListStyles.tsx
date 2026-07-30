@@ -124,8 +124,6 @@ const ToDosListStyles: IToDosListStyles = {
         minWidth: 0
     })),
 
-    // Ações visíveis no desktop (edit + delete + checkbox)
-    // Ocultas em mobile (menu 3 pontos)
     DesktopActions: styled(Box)(({ theme }) => ({
         display: 'flex',
         flexDirection: 'row',
