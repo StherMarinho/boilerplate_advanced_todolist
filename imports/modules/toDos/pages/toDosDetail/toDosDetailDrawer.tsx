@@ -69,9 +69,9 @@ const ToDosDetailDrawer: React.FC<IToDosDetailDrawerProps> = ({
 
     if (!toDo) return null;
 
-    const currentStatus = toDo.status ?? (toDo.completed ? 'concluida' : 'nao_concluida');
-    const statusInfo   = statusConfig[currentStatus]             ?? statusConfig.nao_concluida;
-    const priorityInfo = priorityConfig[toDo.priority ?? 'media'] ?? priorityConfig.media;
+    const currentStatus = toDo.status ?? (toDo.completed ? ToDoStatusValues.CONCLUIDA : ToDoStatusValues.NAO_CONCLUIDA);
+    const statusInfo   = statusConfig[currentStatus] ?? statusConfig[ToDoStatusValues.NAO_CONCLUIDA];
+    const priorityInfo = priorityConfig[toDo.priority ?? ToDoPriorityValues.MEDIA] ?? priorityConfig[ToDoPriorityValues.MEDIA];
 
     return (
         <Drawer
